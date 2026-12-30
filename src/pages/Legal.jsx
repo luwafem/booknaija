@@ -135,6 +135,38 @@ export default function Legal({ type }) {
                 </ul>
               </PolicySection>
 
+              {/* FREE WEBSITES & ADVERTISING */}
+              <PolicySection
+                icon={
+                  <svg className="w-4 h-4 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+                  </svg>
+                }
+                title="Free Websites & Advertising"
+              >
+                <p>
+                  Every Five9 business website is free to create and keep. To sustain this, business pages
+                  (profile, property details and booking pages) display sponsored and Five9 promotional
+                  placements. Businesses may buy an optional ad-free pass (currently ₦1,000 for 30 days) that
+                  hides ad containers on that business’s pages until it expires; it does not auto-renew and
+                  ends automatically without notice when the period lapses.
+                </p>
+                <ul className="mt-2 space-y-1 list-none text-sm text-zinc-500">
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span>Paid advertising campaigns, packages and durations are sold by Five9 and are subject to review, approval, availability and our moderation policy.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span>Five9 may pause, reject or end any campaign that breaches policy or cannot be verified, and may adjust ad delivery to protect the quality of the platform.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span>Ad-free passes and advertising purchases are one-time payments. Five9 does not provide automatic refunds once a pass or campaign has been activated, except where required by applicable law.</span>
+                  </li>
+                </ul>
+              </PolicySection>
+
               {/* USER CONTENT & RESPONSIBILITY */}
               <PolicySection
                 icon={
@@ -276,6 +308,54 @@ export default function Legal({ type }) {
                 title="No Selling Data"
               >
                 <p>Five9 does not sell, rent, trade, or otherwise monetize your personal data or contact information with third parties under any circumstances.</p>
+              </PolicySection>
+
+              {/* ADVERTISING & AD MEASUREMENT */}
+              <PolicySection
+                icon={
+                  <svg className="w-4 h-4 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+                  </svg>
+                }
+                title="Advertising & Ad Measurement"
+              >
+                <p>
+                  Five9 websites are free for every business. To keep them free, business pages display sponsored
+                  placements and promotions for Five9 itself. Ads can be targeted by business type, business
+                  state or state and city, page type (profile, property or booking), device category, day of
+                  week and time of day (West Africa Time), and campaign flight dates. We do not target ads by
+                  gender or by any sensitive personal characteristic.
+                </p>
+                <ul className="mt-2 space-y-1 list-none text-sm text-zinc-500">
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span><span className="font-medium text-zinc-700">No tracking cookies.</span> Ad containers do not set cookies or use cross-site identifiers in your browser.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span><span className="font-medium text-zinc-700">Hashed, daily-salted visitor signals.</span> To count impressions, viewable impressions and clicks, and to prevent duplicate counting, we store a one-way hash of your IP address and browser user-agent combined with a secret salt that changes every day. We do not store your raw IP address for ad measurement. The hash cannot be reversed and stops being linkable across days.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span><span className="font-medium text-zinc-700">What “viewable” means.</span> A “viewable impression” is recorded only when at least 50% of an ad is visible on screen for at least one continuous second. Advertisers see basic impressions (when an ad is shown) and clicks/click-through rate; Five9 admins also see viewable impressions.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span><span className="font-medium text-zinc-700">Click redirects.</span> Sponsored clicks pass through a Five9 redirect link that logs the click and then sends you to the advertiser’s destination (website, WhatsApp, phone or email). Website destinations receive <code className="text-xs">utm_source=five9</code> campaign parameters. Sponsored links are marked <code className="text-xs">rel=&quot;sponsored nofollow noopener&quot;</code>.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span><span className="font-medium text-zinc-700">Raw ad events are short-lived.</span> Raw impression, view and click events are deleted after 90 days; only aggregated daily totals are kept.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span><span className="font-medium text-zinc-700">Google AdSense.</span> When no Five9 partner or house ad is available, some containers may show Google AdSense ads, which are governed by Google’s own privacy and cookie policies.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-purple-400 mt-0.5">•</span>
+                    <span><span className="font-medium text-zinc-700">Ad-free add-on.</span> A business can buy an ad-free pass (₦1,000 / 30 days) to hide ad containers on its pages, including AdSense. A Five9 attribution strip remains visible.</span>
+                  </li>
+                </ul>
               </PolicySection>
 
               {/* SECURITY */}

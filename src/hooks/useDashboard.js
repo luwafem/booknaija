@@ -76,7 +76,7 @@ export function useDashboard() {
   // if sessionStorage still says "auth" the JWT cookie may have expired
   // on the server. Without the server check, a user who left the tab
   // open overnight would see a fully-functional dashboard whose every
-  // save call silently 401s — very confusing.
+  // save call silently 401s - very confusing.
   //
   // `cancelled` guard prevents the fetch from firing navigate() after
   // unmount (e.g. if the user navigates away mid-check).
@@ -107,15 +107,25 @@ export function useDashboard() {
     };
   }, [loading, biz, slug, navigate]);
 
-  // Sync initial data
+  // Sync initial data. Only reset the active tab once per business slug so a
+  // background refetch (e.g. after ad-free payment verification) doesn't kick
+  // the owner off the tab they are working on. When Paystack redirects back
+  // with ?adfree_ref=SUCCESS we land directly on the Ad-free tab, whose
+  // mount effect verifies the payment with the server.
+  const initialSyncSlugRef = useRef('');
   useEffect(() => {
     if (initialBiz) {
       setBiz(JSON.parse(JSON.stringify(initialBiz)));
-      setActiveTab('info');
-      setShowToggles(false);
-      clickCount.current = 0;
+      if (initialSyncSlugRef.current !== slug) {
+        initialSyncSlugRef.current = slug;
+        const params = new URLSearchParams(window.location.search);
+        const isAdFreeReturn = params.get('adfree_ref') === 'SUCCESS';
+        setActiveTab(isAdFreeReturn ? 'ad-free' : 'info');
+        setShowToggles(false);
+        clickCount.current = 0;
+      }
     }
-  }, [initialBiz]);
+  }, [initialBiz, slug]);
 
   // Load offline bookings when tab is active
   useEffect(() => {
@@ -204,7 +214,7 @@ export function useDashboard() {
       .finally(() => setSubLoading(false));
 
     // Clean the URL so a manual refresh doesn't re-trigger verification.
-    // Only strip the Paystack params — preserve any others (e.g. ?tab=...).
+    // Only strip the Paystack params - preserve any others (e.g. ?tab=...).
     // Previously this call wiped the entire query string, which silently
     // broke any deep-linked dashboard state.
     const cleanParams = new URLSearchParams(window.location.search);
@@ -493,6 +503,7 @@ export function useDashboard() {
     const base = [
       { id: 'info', label: 'Info' },
       { id: 'subscription', label: 'Subscription' },
+      { id: 'ad-free', label: 'Ad-free' },
       { id: 'custom-domain', label: 'Custom Domain' },
       { id: 'security', label: 'Security' },
       { id: 'gallery', label: 'Gallery' },

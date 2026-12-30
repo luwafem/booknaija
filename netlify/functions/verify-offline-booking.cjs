@@ -155,7 +155,7 @@ exports.handler = async function (event) {
         await calendar.events.insert({
           calendarId: biz.calendar_id,
           requestBody: {
-            summary: `${booking.order_summary} — ${booking.customer_name}`,
+            summary: `${booking.order_summary} · ${booking.customer_name}`,
             description: `Phone: ${booking.customer_phone}\nEmail: ${booking.customer_email}\nType: Offline Bank Transfer\nAmount: ₦${booking.amount / (booking.amount > 10000 ? 1 : 100)}`,
             start: { dateTime: `${booking.booking_date}T${booking.booking_time}:00`, timeZone: 'Africa/Lagos' },
             end: { dateTime: `${booking.booking_date}T${endTime}:00`, timeZone: 'Africa/Lagos' },

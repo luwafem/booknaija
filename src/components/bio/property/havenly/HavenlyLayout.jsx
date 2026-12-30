@@ -6,14 +6,12 @@ import HavenlyProperties from './HavenlyProperties';
 import HavenlyShowcase from './HavenlyShowcase';
 import HavenlyTestimonials from './HavenlyTestimonials';
 import HavenlyFooter from './HavenlyFooter';
-// 👇 Shared ad primitives. Same import shape as PropertyLayout — this
-// template previously had no ad slots at all, so Havenly businesses
-// showed no ads regardless of the ads_enabled flag.
-import AdSlot from '../../../ads/AdSlot';
+// Unified ad containers: one banner + one sticky-mobile per business page.
+import AdContainer from '../../../ads/AdContainer';
 import StickyAd from '../../../ads/StickyAd';
+import Five9Attribution from '../../../ads/Five9Attribution';
 import {
   AD_SLOT_TOP,
-  AD_SLOT_FOOTER,
   AD_SLOT_STICKY_MOBILE,
 } from '../../../ads/adSlots';
 
@@ -26,7 +24,7 @@ export const HAVENLY_MUTED = '#6b6b6b';
 export const HAVENLY_FAINT = '#a3a3a3';
 
 export default function HavenlyLayout({ biz, accent, isDark, onSelectProperty }) {
-  // Ads kill-switch — same semantics as PropertyLayout and DefaultLayout.
+  // Legacy admin kill-switch; ad-free add-on is enforced at serve time.
   const adsEnabled = biz.adsEnabled !== false;
 
   return (
@@ -49,15 +47,15 @@ export default function HavenlyLayout({ biz, accent, isDark, onSelectProperty })
         <main>
           <HavenlyHero biz={biz} accent={accent} />
 
-          {/* ── TOP AD ──
-              Sits between the hero and the WhyChooseUs section.
-              Container padding matches the max-w-7xl pattern used by
-              sibling Havenly sections, so the ad aligns with them. */}
+          {/* ── BANNER AD (one container per page) ── */}
           <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-            <AdSlot
-              slot={AD_SLOT_TOP}
+            <AdContainer
+              slug={biz.slug}
+              page="profile"
+              placement="banner"
               accent={accent}
               enabled={adsEnabled}
+              slot={AD_SLOT_TOP}
               format="horizontal"
               className="py-8 lg:py-12"
             />
@@ -72,27 +70,15 @@ export default function HavenlyLayout({ biz, accent, isDark, onSelectProperty })
           <HavenlyShowcase biz={biz} accent={accent} />
           <HavenlyTestimonials biz={biz} accent={accent} />
 
-          {/* ── FOOTER AD ──
-              Sits between the last content section and the footer. */}
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-            <AdSlot
-              slot={AD_SLOT_FOOTER}
-              accent={accent}
-              enabled={adsEnabled}
-              format="auto"
-              className="py-8 lg:py-12"
-            />
-          </div>
+          <Five9Attribution accent={accent} className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pb-8" />
         </main>
         <HavenlyFooter biz={biz} accent={accent} />
       </div>
 
-      {/* ── STICKY MOBILE AD ──
-          Fixed bottom banner on phones only. Self-gates on scroll
-          position and dwell time, and never renders at lg+. Lives
-          outside the main wrapper so it isn't clipped by any parent
-          overflow rules. */}
+      {/* ── STICKY MOBILE AD (one container per page) ── */}
       <StickyAd
+        slug={biz.slug}
+        page="profile"
         slot={AD_SLOT_STICKY_MOBILE}
         enabled={adsEnabled}
         accent={accent}

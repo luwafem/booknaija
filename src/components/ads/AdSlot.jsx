@@ -5,13 +5,13 @@ import GoogleAd from './GoogleAd';
  * Styled ad container for use inside business page layouts.
  *
  * Props:
- *   slot       — AdSense slot ID (required).
- *   accent     — business accent hex (e.g. '#c8a97e').
- *   className  — extra wrapper classes.
- *   label      — sponsored label text (default 'Sponsored').
- *   format     — passed through to GoogleAd (default 'auto').
- *   enabled    — if false, renders nothing (returns null).
- *   maxWidth   — container max width (default '680px').
+ *   slot       - AdSense slot ID (required).
+ *   accent     - business accent hex (e.g. '#c8a97e').
+ *   className  - extra wrapper classes.
+ *   label      - sponsored label text (default 'Sponsored').
+ *   format     - passed through to GoogleAd (default 'auto').
+ *   enabled    - if false, renders nothing (returns null).
+ *   maxWidth   - container max width (default '680px').
  */
 export default function AdSlot({
   slot,

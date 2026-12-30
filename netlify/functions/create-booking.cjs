@@ -98,7 +98,7 @@ exports.handler = async (event) => {
           await calendar.events.insert({
             calendarId: calendarId, 
             requestBody: {
-              summary: `${serviceName} — ${customerName}`,
+              summary: `${serviceName} · ${customerName}`,
               description: `Phone: ${customerPhone}\nEmail: ${vd.data.customer.email}\nRef: ${reference}`,
               start: { dateTime: `${date}T${time}:00`, timeZone: 'Africa/Lagos' },
               end: { dateTime: `${date}T${endTime}:00`, timeZone: 'Africa/Lagos' },

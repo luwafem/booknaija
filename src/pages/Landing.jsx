@@ -16,6 +16,7 @@ import Testimonials from '../components/landing/Testimonials';
 import PricingSection from '../components/landing/PricingSection';
 import FinalCTA from '../components/landing/FinalCTA';
 import Footer from '../components/landing/Footer';
+import FreeWebsitePromo from '../components/promo/FreeWebsitePromo';
 
 export default function Landing() {
   const { T, d, toggleTheme } = useLandingTheme();
@@ -139,6 +140,7 @@ export default function Landing() {
           heroLoading={heroLoading}
         />
         <TrustBar T={T} />
+        <FreeWebsitePromo variant="banner" className="py-16 md:py-20" />
         <StepsSection T={T} />
         <Categories T={T} />
         <PricingSection T={T} />

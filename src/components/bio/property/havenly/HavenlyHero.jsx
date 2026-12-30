@@ -8,19 +8,19 @@ export default function HavenlyHero({ biz, accent }) {
     (biz.gallery && biz.gallery[0] && biz.gallery[0].images && biz.gallery[0].images[0]) ||
     'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1600';
 
-  // Big faded word — first clean word of the tagline, else "Smart"
+  // Big faded word - first clean word of the tagline, else "Smart"
   const bigWord = (biz.tagline?.split(/[ ,.]/)[0] || 'Smart').replace(/[^a-zA-Z]/g, '') || 'Smart';
 
-  // Hero heading — the tagline is the h1
+  // Hero heading - the tagline is the h1
   const heroHeading = biz.tagline || 'Living Starts Here.';
 
-  // Hero sub — first 1–2 sentences of bio, else generic
+  // Hero sub - first 1–2 sentences of bio, else generic
   const heroSub = biz.bio
     ? (() => {
         const parts = biz.bio.split('.').map((s) => s.trim()).filter(Boolean);
         return parts.slice(0, 2).join('. ') + (parts.length > 0 ? '.' : '');
       })()
-    : `Find verified properties with expert guidance, and move in with ease — all in one seamless experience.`;
+    : `Find verified properties with expert guidance, and move in with ease, all in one seamless experience.`;
 
   const waLink = buildWhatsAppLink(
     biz.whatsapp,

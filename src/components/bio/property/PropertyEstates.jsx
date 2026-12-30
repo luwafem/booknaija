@@ -1,4 +1,4 @@
-// PropertyEstates.jsx — COMPLETE FILE
+// PropertyEstates.jsx - COMPLETE FILE
 import { useState, useEffect } from 'react';
 
 export default function PropertyEstates({ biz, accent, isDark, onSelectProperty }) {
@@ -129,7 +129,7 @@ export default function PropertyEstates({ biz, accent, isDark, onSelectProperty 
             >
               <img
                 src={img}
-                alt={`${name} — ${globalIdx + 1}`}
+                alt={`${name} ${globalIdx + 1}`}
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/thumb:scale-105"
                 loading="lazy"
                 draggable={false}
@@ -524,7 +524,7 @@ export default function PropertyEstates({ biz, accent, isDark, onSelectProperty 
             <div className="max-w-5xl w-full h-full flex items-center justify-center p-2 sm:p-4 select-none">
               <img
                 src={lightbox.images[lightbox.currentIndex]}
-                alt={`${lightbox.name} — ${lightbox.currentIndex + 1}`}
+                alt={`${lightbox.name} ${lightbox.currentIndex + 1}`}
                 className="max-w-full max-h-full object-contain rounded-sm"
                 draggable={false}
                 style={{ imageRendering: 'auto' }}

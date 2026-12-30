@@ -32,7 +32,7 @@
 
 # ─── SCHEDULED FUNCTIONS ───
 # Timeouts here are generous because these run on a schedule, not on
-# user requests — nobody is waiting on them.
+# user requests - nobody is waiting on them.
 [functions."check-expired-subscriptions"]
   schedule = "0 0 * * *"
   timeout = 30
@@ -40,6 +40,24 @@
 [functions."send-expiry-reminders"]
   schedule = "0 8 * * *"
   timeout = 60
+
+# Ads nightly at 01:00 UTC = 02:00 WAT:
+# finalize expired campaigns, roll ad_events into ad_stats_daily, prune >90d.
+[functions."ads-nightly"]
+  schedule = "0 1 * * *"
+  timeout = 90
+
+[functions."admin-ads"]
+  timeout = 30
+
+[functions."ad-free-checkout"]
+  timeout = 30
+
+[functions."ad-free-verify"]
+  timeout = 30
+
+[functions."ads-serve"]
+  timeout = 15
 
 # ─── RATE LIMITING ───
 [[rate_limit]]
@@ -105,6 +123,43 @@
   pattern = "/.netlify/functions/get-affiliate-data"
   rate = "30 per minute"
 
+# ─── Ads endpoints ───
+[[rate_limit]]
+  pattern = "/api/ads/v1/serve"
+  rate = "120 per minute"
+
+[[rate_limit]]
+  pattern = "/api/ads/v1/impression"
+  rate = "240 per minute"
+
+[[rate_limit]]
+  pattern = "/api/ads/v1/view"
+  rate = "240 per minute"
+
+[[rate_limit]]
+  pattern = "/api/ads/v1/click"
+  rate = "120 per minute"
+
+[[rate_limit]]
+  pattern = "/.netlify/functions/admin-ads"
+  rate = "60 per minute"
+
+[[rate_limit]]
+  pattern = "/api/ad-free-checkout"
+  rate = "10 per minute"
+
+[[rate_limit]]
+  pattern = "/api/ad-free-verify"
+  rate = "10 per minute"
+
+[[rate_limit]]
+  pattern = "/api/advertiser-request-otp"
+  rate = "5 per minute"
+
+[[rate_limit]]
+  pattern = "/api/advertiser-verify-otp"
+  rate = "10 per minute"
+
 # ─── Admin write endpoints ───
 [[rate_limit]]
   pattern = "/.netlify/functions/admin-businesses"
@@ -140,6 +195,54 @@
 
 # 1. API PROXY: Maps frontend /api/* calls to Netlify Functions
 [[redirects]]
+  from = "/api/ads/v1/serve"
+  to = "/.netlify/functions/ads-serve"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/ads/v1/impression"
+  to = "/.netlify/functions/ads-impression"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/ads/v1/view"
+  to = "/.netlify/functions/ads-view"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/ads/v1/click"
+  to = "/.netlify/functions/ads-click"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/ad-free-checkout"
+  to = "/.netlify/functions/ad-free-checkout"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/ad-free-verify"
+  to = "/.netlify/functions/ad-free-verify"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/advertiser-request-otp"
+  to = "/.netlify/functions/advertiser-request-otp"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/advertiser-verify-otp"
+  to = "/.netlify/functions/advertiser-verify-otp"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
@@ -161,7 +264,7 @@
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
 
 # ═══════════════════════════════════════════════════════════════
-# CACHE POLICIES — ORDER IS CRITICAL
+# CACHE POLICIES - ORDER IS CRITICAL
 #
 # Netlify resolves overlapping header rules by FILE ORDER: the first
 # rule that matches a URL wins, and later matches for the same header
@@ -170,7 +273,7 @@
 # Previous bug: `for = "/*.js"` was listed above `for = "/sw.js"`,
 # so the service worker matched the 1-year immutable rule and got
 # cached on users' devices. That meant template changes were invisible
-# for returning visitors — they kept loading old JS bundles from the
+# for returning visitors - they kept loading old JS bundles from the
 # old SW until the SW's own cache expired ~12 months later.
 #
 # Fix: SW, HTML, and anything that must stay fresh are listed BEFORE
@@ -179,7 +282,7 @@
 
 # ─── Must NEVER be cached long-term ───
 
-# Service worker — the single most important file to keep fresh.
+# Service worker - the single most important file to keep fresh.
 # If this is stale, no other update reaches the user.
 [[headers]]
   for = "/sw.js"
@@ -192,7 +295,7 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# HTML — the entry point. Always revalidate so new hashed bundles
+# HTML - the entry point. Always revalidate so new hashed bundles
 # referenced inside are picked up on the next load.
 [[headers]]
   for = "/*.html"

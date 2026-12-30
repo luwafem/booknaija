@@ -77,6 +77,8 @@ function transformBusiness(row, includeChildren) {
     whatsapp: row.whatsapp || '',
     email: row.email || '',
     location: row.location || '',
+    state: row.state || '',
+    city: row.city || '',
     lat: row.lat || null,
     lng: row.lng || null,
     hours: row.hours || '',
@@ -109,6 +111,7 @@ function transformBusiness(row, includeChildren) {
     affiliate_bounty_paid: row.affiliate_bounty_paid || false,
     // ─── Feature flags ───
     adsEnabled: row.ads_enabled !== false,
+    adFreeUntil: row.ad_free_until || null,
     carsEnabled: row.cars_enabled,
     servicesEnabled: row.services_enabled,
     productsEnabled: row.products_enabled,

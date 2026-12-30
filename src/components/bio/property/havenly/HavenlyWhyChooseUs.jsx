@@ -1,7 +1,7 @@
 // src/components/bio/property/havenly/HavenlyWhyChooseUs.jsx
 import { HAVENLY_BG, HAVENLY_BORDER } from './HavenlyLayout';
 
-// Static design copy — generic value propositions shown to every visitor.
+// Static design copy - generic value propositions shown to every visitor.
 // If you ever want these per-business editable, that's a new dashboard
 // field, but the whole point of this template is to avoid that.
 const STATIC_CARDS = [

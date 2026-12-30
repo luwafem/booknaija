@@ -23,8 +23,8 @@ exports.handler = async (event) => {
     //     check that's easier to express in JS than to keep in a
     //     Supabase query builder string. With our volume (10s of
     //     ads) a full-table fetch + JS filter is fine.
-    //   • The alternative — .or('targeting_type.eq.all,targeting_values.cs.["X"]')
-    //     — is possible but produces a fragile query string that
+    //   • The alternative - .or('targeting_type.eq.all,targeting_values.cs.["X"]')
+    //     - is possible but produces a fragile query string that
     //     breaks on business types containing quotes/commas.
     const { data: allAds, error } = await supabase
       .from('local_ads')
@@ -78,7 +78,7 @@ exports.handler = async (event) => {
       priority: ad.priority || 0,
     }));
 
-    // Cache for 5 minutes. Local ads are slow-moving — a stale ad
+    // Cache for 5 minutes. Local ads are slow-moving - a stale ad
     // for 5 minutes is fine. Keeps the request off Netlify's function
     // bill on high-traffic business pages.
     return {

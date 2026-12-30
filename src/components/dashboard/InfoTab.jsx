@@ -1,5 +1,6 @@
 // src/components/dashboard/InfoTab.jsx
 import ImageUploadArea from './ImageUploadArea';
+import LocationFields from '../ui/LocationFields';
 import { TEMPLATE_OPTIONS } from '../../data/templates';
 
 export default function InfoTab({
@@ -31,8 +32,12 @@ export default function InfoTab({
   const referralUrl = window.location.origin + '/signup?ref=' + biz.slug;
   const pageUrl = window.location.origin + '/' + biz.slug;
   const hasPreciseLocation = biz.lat && biz.lng;
+  // Free-tier websites have no subscription window (`subscription_ends_at` is
+  // null) and stay live forever. Only legacy subscribers who actually had a
+  // monthly subscription can be "expired"/"warning".
   const subscriptionEndsAt = biz.subscription_ends_at ? new Date(biz.subscription_ends_at) : null;
-  const isActive = !isExpired && subscriptionEndsAt && subscriptionEndsAt > new Date();
+  const hasSubscription = !!subscriptionEndsAt;
+  const showSubBanner = hasSubscription && (isExpired || isWarning);
 
   // Get available templates based on business type
   const getTemplateOptions = () => {
@@ -42,8 +47,8 @@ export default function InfoTab({
 
   return (
     <div className="space-y-6">
-      {/* ── SUBSCRIPTION STATUS BANNER ── */}
-      {(isExpired || isWarning) && (
+      {/* ── LEGACY SUBSCRIPTION STATUS BANNER ── */}
+      {showSubBanner && (
         <div className={`rounded-2xl p-5 sm:p-6 text-white ${isExpired ? 'bg-zinc-700 border border-zinc-600' : 'bg-zinc-600 border border-zinc-500'}`}>
           <div className="flex items-start gap-3 mb-4">
             <svg className="w-6 h-6 flex-shrink-0 mt-0.5 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -51,12 +56,12 @@ export default function InfoTab({
             </svg>
             <div>
               <h3 className="text-base font-bold tracking-tight">
-                {isExpired ? 'Your Page is Inactive' : `Subscription expires in ${daysLeft} day${daysLeft > 1 ? 's' : ''}`}
+                {isExpired ? 'Your legacy subscription has ended' : `Legacy subscription expires in ${daysLeft} day${daysLeft > 1 ? 's' : ''}`}
               </h3>
               <p className="text-sm opacity-90 mt-1 leading-relaxed">
                 {isExpired
-                  ? 'Your bio-link is currently hidden. Pay now to reactivate it instantly.'
-                  : 'Pay now to avoid losing access to your store and bookings.'}
+                  ? 'Your page is paused under the old monthly plan. Renew below to restore it, or contact support to move to the free ad-supported website instead.'
+                  : 'New websites are free on Five9. Renew below to keep your legacy plan, or contact support to move to the free ad-supported website.'}
               </p>
             </div>
           </div>
@@ -67,17 +72,15 @@ export default function InfoTab({
             disabled={subLoading}
             className="w-full bg-white text-zinc-900 font-bold py-3.5 rounded-full hover:bg-zinc-100 transition-all duration-300 active:scale-[0.98] disabled:bg-zinc-300 disabled:text-zinc-500 text-[11px] tracking-[0.15em] uppercase"
           >
-            {subLoading ? 'Processing...' : `Pay ₦2,500 for Next Month`}
+            {subLoading ? 'Processing...' : 'Renew subscription · ₦2,500'}
           </button>
         </div>
       )}
 
       {/* ── GOOGLE MAPS SECTION ── */}
       {!mapsClaimed && (
-        <div className="rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #059669, #0d9488)' }}>
-          <div className="absolute -top-6 -right-6 w-24 h-24 bg-white/10 rounded-full" />
-          <div className="absolute -bottom-4 -left-4 w-16 h-16 bg-white/10 rounded-full" />
-          <div className="relative">
+        <div className="rounded-2xl p-5 sm:p-6 text-white bg-emerald-600">
+          <div>
             <div className="flex items-start gap-3 mb-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-0.5">
@@ -158,13 +161,18 @@ export default function InfoTab({
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-sm font-bold text-white tracking-tight">Business Information</h3>
           <div className="flex items-center gap-3">
-            {/* Subscription status badge */}
-            {!isExpired && subscriptionEndsAt && (
+            {/* Page / subscription status badge */}
+            {!hasSubscription && (
+              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-emerald-500/20 text-emerald-400">
+                Free website
+              </span>
+            )}
+            {hasSubscription && !isExpired && (
               <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${isWarning ? 'bg-yellow-500/20 text-yellow-400' : 'bg-green-500/20 text-green-400'}`}>
                 {isWarning ? `${daysLeft}d left` : 'Active'}
               </span>
             )}
-            {isExpired && (
+            {hasSubscription && isExpired && (
               <span className="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-red-500/20 text-red-400">
                 Expired
               </span>
@@ -202,13 +210,16 @@ export default function InfoTab({
             >
               {biz.name || 'Untitled Business'}
             </p>
-            {!isExpired && subscriptionEndsAt && (
+            {!hasSubscription && (
+              <p className="text-[10px] text-emerald-400 mt-0.5">Free website, active and taking bookings</p>
+            )}
+            {hasSubscription && !isExpired && (
               <p className="text-[10px] text-zinc-500 mt-0.5">
                 {isWarning ? `Expires in ${daysLeft} day${daysLeft > 1 ? 's' : ''}` : `Active until ${subscriptionEndsAt.toLocaleDateString()}`}
               </p>
             )}
-            {isExpired && (
-              <p className="text-[10px] text-red-400 mt-0.5">Subscription expired – page is hidden</p>
+            {hasSubscription && isExpired && (
+              <p className="text-[10px] text-red-400 mt-0.5">Legacy subscription expired – page is hidden</p>
             )}
           </div>
         </div>
@@ -285,6 +296,21 @@ export default function InfoTab({
                 Precise location set
               </p>
             )}
+          </div>
+
+          <div>
+            <label className={lbl}>State &amp; City</label>
+            <p className="text-[11px] text-zinc-500 mb-2 leading-relaxed">
+              Used to match relevant local ads shown on your pages. Ads are targeted by state, or state + city.
+            </p>
+            <LocationFields
+              state={biz.state || ''}
+              city={biz.city || ''}
+              onChange={(name, value) => setField(name, value)}
+              inputClass={`${sel} pr-8`}
+              labelClass="block text-[10px] font-bold text-zinc-400 uppercase tracking-[0.15em] mb-1"
+              idPrefix="dashboard-info"
+            />
           </div>
 
           <div>

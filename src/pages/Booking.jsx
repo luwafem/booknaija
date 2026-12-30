@@ -135,7 +135,7 @@ export default function Booking() {
                 <option value="">Choose a service</option>
                 {biz.services.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} — ₦{s.price.toLocaleString()} ({s.duration})
+                    {s.name} · ₦{s.price.toLocaleString()} ({s.duration})
                   </option>
                 ))}
               </select>

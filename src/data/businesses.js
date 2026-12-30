@@ -1,4 +1,4 @@
-// PUBLIC business configs — NO secrets here
+// PUBLIC business configs - NO secrets here
 const PLATFORM_PAYSTACK_KEY = 'pk_live_2ba1413aaaf5091188571ea6f87cca34945d943c';
 
 const businesses = {
@@ -153,7 +153,7 @@ const businesses = {
     slug: 'glow-skin',
     logo:'',
     tagline: 'Expert facials & skincare in Victoria Island',
-    bio: 'Medical-grade facials and advanced skincare treatments tailored to Nigerian skin. Consultation-based approach — no guesswork.',
+    bio: 'Medical-grade facials and advanced skincare treatments tailored to Nigerian skin. Consultation-based approach, no guesswork.',
     phone: '+234 803 456 7890',
     whatsapp: '2348034567890',
     email: 'glowskinclinic@gmail.com', // <--- NEW

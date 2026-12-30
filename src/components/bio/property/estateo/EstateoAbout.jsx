@@ -1,7 +1,7 @@
 import { EGREEN, buildWhatsAppLink } from './EstateoLayout';
 
 export default function EstateoAbout({ biz, accent }) {
-  // Stats row — pulled from the dashboard "Stats" editor (biz.stats).
+  // Stats row - pulled from the dashboard "Stats" editor (biz.stats).
   // Falls back to generic numbers if the owner hasn't added any yet.
   const stats = biz.stats && biz.stats.length > 0
     ? biz.stats.slice(0, 3)
@@ -11,7 +11,7 @@ export default function EstateoAbout({ biz, accent }) {
         { value: '98%', label: 'Happy Customers' },
       ];
 
-  // Two overlapping images — uses hero image + first two gallery images.
+  // Two overlapping images - uses hero image + first two gallery images.
   // Same fields the Default template reads, so editing in the dashboard
   // updates both templates simultaneously.
   const img1 =
@@ -46,7 +46,7 @@ export default function EstateoAbout({ biz, accent }) {
               <div className="col-span-3 rounded-2xl overflow-hidden shadow-xl">
                 <img
                   src={img1}
-                  alt={`${biz.name} — feature image`}
+                  alt={`${biz.name} feature image`}
                   className="w-full aspect-[3/4] object-cover"
                   loading="lazy"
                 />
@@ -54,7 +54,7 @@ export default function EstateoAbout({ biz, accent }) {
               <div className="col-span-2 self-end rounded-2xl overflow-hidden shadow-xl">
                 <img
                   src={img2}
-                  alt={`${biz.name} — gallery image`}
+                  alt={`${biz.name} gallery image`}
                   className="w-full aspect-[3/4] object-cover"
                   loading="lazy"
                 />
@@ -71,7 +71,7 @@ export default function EstateoAbout({ biz, accent }) {
           {/* ─── RIGHT: Copy + stats ─── */}
           <div>
 
-            {/* 👇 Now driven by biz.name — matches the Default template pattern */}
+            {/* 👇 Now driven by biz.name - matches the Default template pattern */}
             <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.1] tracking-[-0.02em] text-gray-900 mb-5">
               About{' '}
               <span style={{ color: EGREEN }}>{aboutHeading}</span>
@@ -82,7 +82,7 @@ export default function EstateoAbout({ biz, accent }) {
                 `With years of experience in the Nigerian market, ${biz.name} is committed to helping you find what fits your lifestyle and budget.`}
             </p>
 
-            {/* Stats row — already driven by biz.stats */}
+            {/* Stats row - already driven by biz.stats */}
             <div className="grid grid-cols-3 gap-6 py-6 border-y border-gray-100 mb-8">
               {stats.map((s, i) => (
                 <div key={i}>

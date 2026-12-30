@@ -5,6 +5,7 @@ import SaveBar from '../components/dashboard/SaveBar';
 import InfoTab from '../components/dashboard/InfoTab';
 import SecurityTab from '../components/dashboard/SecurityTab';
 import SubscriptionTab from '../components/dashboard/SubscriptionTab';
+import AdFreeTab from '../components/dashboard/AdFreeTab';
 import GalleryTab from '../components/dashboard/GalleryTab';
 import OfflinePaymentsTab from '../components/dashboard/OfflinePaymentsTab';
 import ServicesTab from '../components/dashboard/ServicesTab';
@@ -165,8 +166,11 @@ export default function Dashboard() {
             subscriptionHistory={subscriptionHistory}
             historyLoading={historyLoading}
             fetchSubscriptionHistory={fetchSubscriptionHistory}
+            onGoAdFree={() => setActiveTab('ad-free')}
           />
         );
+      case 'ad-free':
+        return <AdFreeTab biz={biz} accent={accent} card={card} refreshBusiness={refreshBusiness} />;
       case 'custom-domain':
         return (
           <CustomDomainTab

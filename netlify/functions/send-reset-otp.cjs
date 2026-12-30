@@ -67,7 +67,7 @@ exports.handler = async (event) => {
       // registered. That's acceptable for this app since the signup flow
       // already reveals this via a duplicate-email error, and the admin
       // dashboard needs the clear error message. If you ever want to hide
-      // it, return 200 with { success: true } regardless — but then the
+      // it, return 200 with { success: true } regardless - but then the
       // user has no idea when they typo their email.
       return {
         statusCode: 404,
@@ -159,7 +159,7 @@ exports.handler = async (event) => {
         console.error('Resend exception:', err.message);
       }
     } else {
-      console.warn('RESEND_API_KEY not set — OTP email not sent.');
+      console.warn('RESEND_API_KEY not set - OTP email not sent.');
     }
 
     // ─── Return response ───
@@ -167,7 +167,7 @@ exports.handler = async (event) => {
     // returned the OTP in the HTTP response body, which meant anyone who
     // knew a business's email could bypass the email entirely and reset
     // that business's security details directly. The OTP now only travels
-    // via the Resend email — never over the wire to the caller.
+    // via the Resend email - never over the wire to the caller.
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },

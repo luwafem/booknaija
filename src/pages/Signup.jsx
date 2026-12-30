@@ -12,6 +12,7 @@ export default function Signup() {
   const {
     formValues,
     handleChange,
+    setField,
     currentStep,
     steps,
     loading,
@@ -50,6 +51,7 @@ export default function Signup() {
             {...stepProps}
             formValues={formValues}
             handleChange={handleChange}
+            setField={setField}
             currentTypeFeatures={currentTypeFeatures}
             businessTypeOptions={availableTypes} // 👈 pass the filtered types
           />

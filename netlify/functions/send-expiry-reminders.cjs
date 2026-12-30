@@ -16,7 +16,7 @@ exports.handler = async (event) => {
   // Lazy-init Resend so a missing key doesn't crash the function at require time.
   const resendApiKey = process.env.RESEND_API_KEY;
   if (!resendApiKey) {
-    console.error('❌ RESEND_API_KEY is not set — cannot send expiry reminders.');
+    console.error('❌ RESEND_API_KEY is not set - cannot send expiry reminders.');
     return { statusCode: 500, body: JSON.stringify({ error: 'Email not configured' }) };
   }
   const resend = new Resend(resendApiKey);

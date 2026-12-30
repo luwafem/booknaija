@@ -1,5 +1,6 @@
 // src/components/onboarding/OnboardingLayout.jsx
 import { Link } from 'react-router-dom';
+import FreeWebsitePromo from '../promo/FreeWebsitePromo';
 
 export default function OnboardingLayout({ children, steps, currentStep }) {
   return (
@@ -20,6 +21,8 @@ export default function OnboardingLayout({ children, steps, currentStep }) {
           </div>
         </div>
       </nav>
+
+      <FreeWebsitePromo variant="strip" />
 
       <main className="flex items-start justify-center px-4 py-8 md:py-12">
         <div className="w-full max-w-2xl">

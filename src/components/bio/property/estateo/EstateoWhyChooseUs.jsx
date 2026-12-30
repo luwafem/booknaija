@@ -1,7 +1,7 @@
 import { EGREEN, EGREEN_DARK } from './EstateoLayout';
 
 // ─── STATIC DESIGN COPY ───
-// These four cards are generic value propositions — the kind of thing every
+// These four cards are generic value propositions - the kind of thing every
 // property business advertises ("trusted agents", "best prices", etc.).
 // They are NOT business data, so they stay hardcoded. If you ever want them
 // per-business-editable, that would be a new dashboard field, but the

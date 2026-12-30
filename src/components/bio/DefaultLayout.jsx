@@ -5,14 +5,12 @@ import ServiceList from './ServiceList';
 import ProductList from './ProductList';
 import FoodList from './FoodList';
 import CarList from './CarList';
-import LocalAdBanner from '../ads/LocalAdBanner';   // 👈 NEW
-// Shared ad primitives from src/components/ads/.
-import AdSlot from '../ads/AdSlot';
+// Unified ad containers (one banner + one sticky per business page).
+import AdContainer from '../ads/AdContainer';
 import StickyAd from '../ads/StickyAd';
+import Five9Attribution from '../ads/Five9Attribution';
 import {
   AD_SLOT_TOP,
-  AD_SLOT_INFEED,
-  AD_SLOT_FOOTER,
   AD_SLOT_STICKY_MOBILE,
 } from '../ads/adSlots';
 
@@ -32,7 +30,6 @@ export default function DefaultLayout({
   isDark,
   ui,
   searchQuery,
-  localAds,                    // 👈 NEW
   setSearchQuery,
   isSearchActive,
   activeService,
@@ -63,9 +60,6 @@ export default function DefaultLayout({
   carsHasMore,
   loadMoreCars,
   carsLoading,
-  showPrimaryAd,
-  showSecondaryAd,
-  showFooterAd,
   faqs,
   faqQ,
   faqA,
@@ -83,28 +77,11 @@ export default function DefaultLayout({
 
   // ─── AD GATING ─────────────────────────────────────────────────
   //
-  // The three `<AdSlot>` gates (showPrimaryAd, showSecondaryAd,
-  // showFooterAd) come in as props from BioPage and are the SINGLE
-  // SOURCE OF TRUTH for in-page ad visibility. They encode:
-  //   • ads enabled for this business (biz.adsEnabled !== false)
-  //   • there is content on the page to place ads beside
-  //   • the user is not currently searching
-  //
-  // We deliberately do NOT re-derive `adsEnabled` here. An earlier
-  // version did (`const adsEnabled = biz.adsEnabled !== false`) and
-  // passed it to <StickyAd>, which meant two gates existed in two
-  // files. They agreed today but would drift the moment anyone added
-  // a per-slot rule (e.g. "hide TOP on mobile"), and the drift would
-  // be silent.
-  //
-  // The sticky banner is the ONE exception: it should render
-  // whenever ads are enabled for the business, regardless of whether
-  // the page has content or the user is searching. So we derive its
-  // gate locally from the single business-level flag, inline. This
-  // is not "a second gate" — it's the SAME business-level check, just
-  // consulted directly because it isn't in the prop contract.
-  //
-  const stickyAdEnabled = biz.adsEnabled !== false;
+  // Every profile page renders exactly one banner container and one
+  // sticky-mobile container. `adsEnabled === false` is the admin kill
+  // switch (render nothing at all). The ad-free add-on and expired/flight
+  // rules are enforced server-side by the serve API at request time.
+  const adsEnabled = biz.adsEnabled !== false;
 
   return (
     <>
@@ -168,19 +145,6 @@ export default function DefaultLayout({
               )}
             </section>
 
-            {/* ── LOCAL PARTNER AD ──
-                One new banner position, between search and first content
-                section. Only renders when a matching local ad exists for
-                this business type. AdSense slots below are untouched.
-
-                Gate: `localAds` comes from BioPage's `useLocalAds` hook,
-                which already filters by businessType and active window.
-                A truthy non-empty `localAds` is sufficient here — no
-                extra `biz.adsEnabled` check needed. */}
-            {localAds && localAds.length > 0 && (
-              <LocalAdBanner ads={localAds} accent={accent} className="mt-12 lg:mt-16" />
-            )}
-
             {/* ── ACCENT DIVIDER ── */}
             <div className="mt-12 lg:mt-16 flex items-center gap-3" aria-hidden="true">
               <div className="flex-1 h-px" style={{ backgroundColor: accent + '15' }} />
@@ -188,11 +152,14 @@ export default function DefaultLayout({
               <div className="flex-1 h-px" style={{ backgroundColor: accent + '15' }} />
             </div>
 
-            {/* ── TOP AD ── */}
-            <AdSlot
-              slot={AD_SLOT_TOP}
+            {/* ── BANNER AD (one container; local pool → AdSense fallback) ── */}
+            <AdContainer
+              slug={biz.slug || slug}
+              page="profile"
+              placement="banner"
               accent={accent}
-              enabled={showPrimaryAd}
+              enabled={adsEnabled}
+              slot={AD_SLOT_TOP}
               format="horizontal"
               className="mt-12 lg:mt-16"
             />
@@ -311,15 +278,6 @@ export default function DefaultLayout({
               </section>
             )}
 
-            {/* ── INFEED AD ── */}
-            <AdSlot
-              slot={AD_SLOT_INFEED}
-              accent={accent}
-              enabled={showSecondaryAd}
-              format="fluid"
-              className="mt-16 lg:mt-24"
-            />
-
             {/* ── FAQ ── */}
             <section className="mt-16 lg:mt-24" aria-label="Frequently Asked Questions">
               <SectionHeading accent={accent} id="faq">FAQs</SectionHeading>
@@ -353,19 +311,9 @@ export default function DefaultLayout({
               </div>
             </section>
 
-            {/* ── FOOTER AD ── */}
-            <div style={{ borderTop: showFooterAd ? `1px solid ${accent + '15'}` : 'none' }} className={showFooterAd ? 'mt-16 lg:mt-24 pt-16' : 'mt-16 lg:mt-24'}>
-              <AdSlot
-                slot={AD_SLOT_FOOTER}
-                accent={accent}
-                enabled={showFooterAd}
-                format="auto"
-                className=""
-              />
-            </div>
-
             {/* ── FOOTER ── */}
             <footer className="mt-16 lg:mt-24 pt-10" style={{ borderTop: `1px solid ${accent + '15'}` }}>
+              <Five9Attribution accent={accent} className="mb-6" />
               <div className="flex flex-col items-center text-center">
                 <nav className="flex items-center gap-2 mb-8" aria-label="Legal links">
                   <a href="/privacy" className="px-4 py-1.5 text-[10px] font-semibold tracking-[0.15em] uppercase transition-all duration-300 rounded-full" style={{ color: accent, backgroundColor: accent + '08' }}>
@@ -395,16 +343,12 @@ export default function DefaultLayout({
           Fixed bottom banner on phones only. Self-gates on scroll position
           (20%–85%) and dwell time (5s+), and never renders at lg+. Lives
           OUTSIDE the scroll container so it doesn't get clipped by the
-          xl:overflow-y-auto on <main>.
-
-          Gate is `stickyAdEnabled`, derived inline from the single
-          business-level flag. Unlike the three <AdSlot> gates above
-          (which come from BioPage because they also depend on content
-          and search state), sticky visibility only depends on whether
-          ads are enabled for this business. */}
+          xl:overflow-y-auto on <main>. */}
       <StickyAd
+        slug={biz.slug || slug}
+        page="profile"
         slot={AD_SLOT_STICKY_MOBILE}
-        enabled={stickyAdEnabled}
+        enabled={adsEnabled}
         accent={accent}
       />
     </>

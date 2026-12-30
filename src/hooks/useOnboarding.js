@@ -61,6 +61,8 @@ export function useOnboarding() {
   const [whatsapp, setWhatsapp] = useState(bizData.whatsapp || '');
   const [email, setEmail] = useState(bizData.email || '');
   const [locationAddr, setLocationAddr] = useState(bizData.location || '');
+  const [state, setState] = useState(bizData.state || '');
+  const [city, setCity] = useState(bizData.city || '');
   const [instagram, setInstagram] = useState(bizData.instagram || '');
   const [tiktok, setTiktok] = useState(bizData.tiktok || '');
   const [subaccountCode, setSubaccountCode] = useState(bizData.subaccountCode || 'ACCT_PENDING');
@@ -541,20 +543,23 @@ export function useOnboarding() {
       slug: businessSlug,
       name: businessName,
       logo: logoUrl,
-      tagline: 'A professional ' + businessType + ' in Lagos',
+      tagline: 'A professional ' + businessType + (city ? ` in ${city}` : state ? ` in ${state}` : ' in Nigeria'),
       bio,
       phone,
       referredBy, // Keep camelCase; backend uses `d.referredBy`
       whatsapp,
       email,
       location: locationAddr,
+      state: state || null,
+      city: city || null,
       hours: 'Mon–Sun, 9 AM – 6 PM',
       accent: brandColor,
       hero: 'https://picsum.photos/seed/' + businessSlug + '/800/600',
       socials: { instagram, tiktok },
       subaccount_code: subaccountCode,          // ✅ snake_case
       calendar_id: email,                       // ✅ snake_case
-      ads_enabled: !propertiesEnabled,          // ✅ snake_case
+      // Ads are on for every business by default; ad-free is an admin/Paystack
+      // managed state and is never set from the onboarding payload.
       business_type: businessType,              // ✅ snake_case
       services_enabled: servicesEnabled,        // ✅ snake_case
       products_enabled: productsEnabled,        // ✅ snake_case

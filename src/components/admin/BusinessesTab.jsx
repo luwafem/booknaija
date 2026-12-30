@@ -68,7 +68,7 @@ export default function BusinessesTab({
   // 👇 FIXED: These values now match the ACTUAL strings stored in the
   // `business_type` column (see useSignup.js ALL_BUSINESS_TYPES and
   // save-business.cjs getFeaturesForType). The previous list used
-  // "Skin Care", "Restaurant", "Auto" — none of which match what's saved,
+  // "Skin Care", "Restaurant", "Auto" - none of which match what's saved,
   // so those filters always returned empty results.
   const typeOptions = [
     { value: '', label: 'All Types' },
@@ -175,7 +175,7 @@ export default function BusinessesTab({
         <Table
           headers={[
             // 👇 Header checkbox now controls select-all. Was a dead
-            // `toggleSelectAll` function before — this wires it up.
+            // `toggleSelectAll` function before - this wires it up.
             <input
               key="select-all"
               type="checkbox"
@@ -194,7 +194,7 @@ export default function BusinessesTab({
             'Actions',
           ]}
           rows={businesses.map((biz) => ({
-            // Row dims if the business is inactive — quick visual signal
+            // Row dims if the business is inactive - quick visual signal
             className: biz.active ? '' : 'opacity-60',
             cells: [
               // ── Checkbox ──
@@ -245,7 +245,7 @@ export default function BusinessesTab({
 
               // ── Custom Domain ──
               <span className="text-xs font-mono text-zinc-300 flex items-center gap-1">
-                {biz.custom_domain || '—'}
+                {biz.custom_domain || '-'}
                 {biz.custom_domain && (
                   <button
                     onClick={() => copyToClipboard(biz.custom_domain)}
@@ -290,15 +290,16 @@ export default function BusinessesTab({
                     )}
                   </span>
                 ) : (
-                  <span className="text-xs text-zinc-500">—</span>
+                  <span className="text-xs text-zinc-500">-</span>
                 )}
               </span>,
 
-              // ── Ads Status (NEW) ──
-              // 👈 Shows whether ads are enabled. Critical for AdSense
-              // policy management: if a business posts content that
-              // violates AdSense policy, you can disable ads on that ONE
-              // business instead of risking your entire AdSense account.
+              // ── Ads kill switch ──
+              // Admin-only kill switch (`ads_enabled`). When off, NO ad
+              // container renders on this business's pages - not even house
+              // promos or AdSense. The ₦1,000 ad-free add-on is independent and
+              // managed from the Ads tab (it hides ads but keeps the kill
+              // switch untouched).
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                   biz.ads_enabled === false
@@ -307,11 +308,11 @@ export default function BusinessesTab({
                 }`}
                 title={
                   biz.ads_enabled === false
-                    ? 'Ads are disabled for this business'
-                    : 'Ads are running on this business\'s public page'
+                    ? 'Admin kill switch is ON: no ads (including house ads and AdSense) render on this page'
+                    : 'Ads are allowed on this page (subject to the ad-free add-on)'
                 }
               >
-                {biz.ads_enabled === false ? 'Off' : 'On'}
+                {biz.ads_enabled === false ? 'Kill switch' : 'Ads on'}
               </span>,
 
               // ── Active Status ──
@@ -391,18 +392,18 @@ export default function BusinessesTab({
                 />
 
                 {/* 👈 NEW: Ads toggle. Only render if the parent passed
-                    the handler — keeps this file backwards compatible
+                    the handler - keeps this file backwards compatible
                     with older versions of useAdminState. */}
                 {typeof handleToggleAds === 'function' && (
                   <ActionButton
                     onClick={() => handleToggleAds(biz)}
-                    label={biz.ads_enabled === false ? 'Enable Ads' : 'Disable Ads'}
+                    label={biz.ads_enabled === false ? 'Restore Ads' : 'Kill Ads'}
                     color={biz.ads_enabled === false ? 'blue' : 'yellow'}
                     disabled={actionLoading['ads-' + biz.slug]}
                     title={
                       biz.ads_enabled === false
-                        ? 'Turn ads back on for this business'
-                        : 'Turn off ads for this business (useful if content violates AdSense policy)'
+                        ? 'Turn the admin kill switch off so ads can serve on this page again'
+                        : 'Admin kill switch: turn off ALL ads on this page (including house ads and AdSense)'
                     }
                   />
                 )}

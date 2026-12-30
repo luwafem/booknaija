@@ -2,7 +2,7 @@
 import { HAVENLY_DARK } from './HavenlyLayout';
 
 // Default placeholder testimonials shown when biz.testimonials is empty.
-// These are static design copy — see the note in EstateoTestimonials.jsx
+// These are static design copy - see the note in EstateoTestimonials.jsx
 // for why we deliberately don't wire this to a dashboard field.
 const DEFAULT_TESTIMONIALS = [
   {
@@ -30,7 +30,7 @@ export default function HavenlyTestimonials({ biz, accent }) {
 
   const primary = testimonials[0];
 
-  // Right-side image — prefer a gallery shot
+  // Right-side image - prefer a gallery shot
   const galleryImages = (() => {
     if (!biz.gallery || biz.gallery.length === 0) return [];
     if (typeof biz.gallery[0] === 'string') return biz.gallery;

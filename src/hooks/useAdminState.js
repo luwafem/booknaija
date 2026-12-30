@@ -40,7 +40,7 @@ export function useAdminState(enabled = true) {
   //
   // The admin dashboard passes these into BusinessesTab, which reads
   // them as controlled inputs. When any filter or the search term
-  // changes, we must snap back to page 1 — otherwise a user on page 3
+  // changes, we must snap back to page 1 - otherwise a user on page 3
   // who switches from "All" to "Expiring Soon" (which may only have
   // one page of results) lands on an empty page and has to manually
   // click back. Same for search: typing a new query from page 2+
@@ -338,12 +338,12 @@ export function useAdminState(enabled = true) {
   }, [loadData, enabled]);
 
   // ─── Actions ─────────────────────────────────────────────
-  // (Unchanged from the previous version — see notes below.)
+  // (Unchanged from the previous version - see notes below.)
   // ...handleBusinessAction, handleBulkAction, handleRetryPayout,
   // handleEditBusiness, handleSaveEdit, handleManualPayment,
   // toggleSetting, generateReport, handleManualPayout,
   // handleCommissionOverride, handleRefund, handleAffiliateVerify,
-  // handleDomainAction, handleToggleAds — all identical.
+  // handleDomainAction, handleToggleAds - all identical.
 
   const handleBusinessAction = async (slug, action, extra = {}) => {
     if (!confirm(`Are you sure you want to ${action} for ${slug}?`)) return;

@@ -119,7 +119,7 @@ export default function EstateoHero({ biz, accent }) {
               <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent" />
             </div>
 
-            {/* Floating "Happy Customers" card — driven by biz.stats[0] */}
+            {/* Floating "Happy Customers" card - driven by biz.stats[0] */}
             
           </div>
         </div>

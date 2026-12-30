@@ -123,10 +123,27 @@ exports.handler = async (event) => {
     if (insertError) {
       if (insertError.code === '23505') {
         console.log(`ℹ️ Reference ${reference} already processed (duplicate webhook).`);
+        // The browser-return verify path may have claimed the revenue row
+        // before its fulfilment finished. Fulfilment is idempotent on the
+        // ad_free_orders row, so let ad-free retries complete even when the
+        // reference is already claimed here.
+        if (paymentType === 'ad_free' || metadata.purpose === 'ad_free_addon') {
+          const { fulfillAdFreePayment } = require('./_utils/ad-free.cjs');
+          const retry = await fulfillAdFreePayment(supabase, {
+            reference,
+            amountKobo: amountInKobo,
+            metadata,
+            source: 'webhook_retry',
+          });
+          return {
+            statusCode: 200,
+            body: JSON.stringify({ received: true, duplicate: true, ad_free: retry.ok }),
+          };
+        }
         return { statusCode: 200, body: JSON.stringify({ received: true, duplicate: true }) };
       }
       console.error('⚠️ Could not claim reference in processed_webhooks:', insertError.message);
-      // Continue processing — losing a payment is worse than a possible double
+      // Continue processing - losing a payment is worse than a possible double
     }
 
     // ─── HANDLE SIGNUP (first payment) ──────────────────────
@@ -152,7 +169,7 @@ exports.handler = async (event) => {
       // Normal case: user is mid-onboarding; save-business will create the row
       // with the correct subscription window and month=1 for affiliate signups.
       if (!biz) {
-        console.log(`ℹ️ Business ${slug} not yet in DB — save-business will handle the rest.`);
+        console.log(`ℹ️ Business ${slug} not yet in DB - save-business will handle the rest.`);
         return { statusCode: 200, body: JSON.stringify({ received: true }) };
       }
 
@@ -198,7 +215,7 @@ exports.handler = async (event) => {
       // Log prominently so this shows up in Netlify function logs.
       if (!existingBiz) {
         console.error(
-          `🚨 RENEWAL for unknown business "${slug}" — ref ${reference}. MANUAL INTERVENTION REQUIRED.`
+          `🚨 RENEWAL for unknown business "${slug}" - ref ${reference}. MANUAL INTERVENTION REQUIRED.`
         );
         return { statusCode: 200, body: JSON.stringify({ received: true, business_missing: true }) };
       }
@@ -229,7 +246,7 @@ exports.handler = async (event) => {
 
       if (updateErr) {
         console.error('❌ Subscription update error:', updateErr.message);
-        // Continue to commission logic — the payment is confirmed
+        // Continue to commission logic - the payment is confirmed
       } else {
         console.log(`✅ Extended subscription for ${slug} to ${newEndDateISO}`);
       }
@@ -274,7 +291,7 @@ exports.handler = async (event) => {
       }
 
       if (!updatedBusiness || updatedBusiness.length === 0) {
-        // Another process won the race — no payout from this delivery
+        // Another process won the race - no payout from this delivery
         console.log(`ℹ️ Commission month for ${slug} already advanced by another process. Skipping.`);
         return { statusCode: 200, body: JSON.stringify({ received: true }) };
       }
@@ -321,9 +338,26 @@ exports.handler = async (event) => {
     }
 
     // ─── OTHER PAYMENT TYPES (bookings, products, food, cars) ───
+    // AD-FREE ADD-ON (₦1,000 / 30 days)
+    if (paymentType === 'ad_free' || metadata.purpose === 'ad_free_addon') {
+      const { fulfillAdFreePayment } = require('./_utils/ad-free.cjs');
+      const result = await fulfillAdFreePayment(supabase, {
+        reference,
+        amountKobo: amountInKobo,
+        metadata,
+        source: 'webhook',
+      });
+      if (result.ok) {
+        console.log(`Ad-free activated for ${result.slug || slug} until ${result.until}${result.duplicate ? ' (already processed)' : ''}`);
+      } else {
+        console.error(`Ad-free fulfilment failed for ref ${reference}: ${result.error}`);
+      }
+      return { statusCode: 200, body: JSON.stringify({ received: true, ad_free: result.ok }) };
+    }
+
     // No subscription action required. The reference is still claimed in
     // processed_webhooks so revenue reporting sees it, but we do nothing else.
-    console.log(`ℹ️ Payment type "${paymentType || 'unknown'}" — no subscription action needed.`);
+    console.log(`ℹ️ Payment type "${paymentType || 'unknown'}" - no subscription action needed.`);
     return { statusCode: 200, body: JSON.stringify({ received: true }) };
 
   } catch (err) {

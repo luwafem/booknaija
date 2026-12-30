@@ -1,4 +1,4 @@
-// PropertyHero.jsx — HIGH‑QUALITY IMAGES (forced)
+// PropertyHero.jsx - HIGH‑QUALITY IMAGES (forced)
 import { useState, useEffect } from 'react';
 
 // ─── HELPER: Return a high‑resolution version of the URL ───

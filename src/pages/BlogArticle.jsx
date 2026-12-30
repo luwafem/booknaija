@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useEffect } from 'react';
 import SEO from '../hooks/useSEO';
+import FreeWebsitePromo from '../components/promo/FreeWebsitePromo';
 
 const blogData = [
   {
@@ -11,7 +12,7 @@ const blogData = [
 
 First, your nighttime routine is everything. Never sleep on a cotton pillowcase; it absorbs moisture and creates friction. Wrap your braids in a silk or satin scarf, or use a satin bonnet. If your braids are long, loosely tie them up in a high ponytail before wrapping to prevent tangling at the nape of your neck.
 
-Second, washing requires a gentle touch. Mix a sulfate-free shampoo with water in an applicator bottle and apply directly to your scalp. Massage gently with your fingertips—never your nails. Let the suds run down the length of the braids when rinsing; avoid rough scrubbing which causes frizz.
+Second, washing requires a gentle touch. Mix a sulfate-free shampoo with water in an applicator bottle and apply directly to your scalp. Massage gently with your fingertips, never your nails. Let the suds run down the length of the braids when rinsing; avoid rough scrubbing which causes frizz.
 
 Finally, combat the humidity with mousse. A good alcohol-free styling mousse applied to the length of the braids will smooth down flyaways and provide a light hold against the moist Lagos air. Do this twice a week for the best results.`
   },
@@ -51,7 +52,7 @@ Emergency Tools: Ensure the vehicle comes with a spare tire (in good condition),
     category: 'Business',
     content: `If you are running a business in Nigeria using only Instagram DMs, you are leaving money on the table. The "DM to book" cycle is broken. Messages get lost, clients forget to follow up, and you spend hours coordinating instead of doing the actual work.
 
-A bio link—like a Five9 storefront—solves this. Instead of telling a customer "DM me for price," you direct them to a single link in your bio where all your services, prices, and availability are clearly listed.
+A bio link (like a Five9 storefront) solves this. Instead of telling a customer "DM me for price," you direct them to a single link in your bio where all your services, prices, and availability are clearly listed.
 
 The biggest advantage is upfront payment. By integrating a secure payment gateway like Paystack directly into your bio link, clients pay at the point of booking. This eliminates the problem of "no-shows" and time-wasters. When a customer has paid even a token fee, their commitment level skyrockets.
 
@@ -61,11 +62,11 @@ Furthermore, a bio link looks professional. It builds immediate trust. When a cl
     slug: 'the-rise-of-cloud-kitchens-in-nigeria',
     title: 'The Rise of Cloud Kitchens in Nigeria: How to Start One',
     category: 'Food',
-    content: `The food delivery boom in cities like Lagos and Abuja has given rise to a new, highly profitable business model: the Cloud Kitchen. Unlike traditional restaurants, cloud kitchens exist solely for delivery. There are no tables, no waiters, and no expensive interior decor—just a kitchen focused entirely on food production.
+    content: `The food delivery boom in cities like Lagos and Abuja has given rise to a new, highly profitable business model: the Cloud Kitchen. Unlike traditional restaurants, cloud kitchens exist solely for delivery. There are no tables, no waiters, and no expensive interior decor, just a kitchen focused entirely on food production.
 
 The primary advantage is the low startup cost. Renting a small, functional kitchen space in a high-demand area costs a fraction of what you'd pay for a storefront. You also save massively on staffing and utility bills.
 
-To start, you need a niche. Cloud kitchens thrive on focused menus. Instead of offering 50 different meals, focus on doing one thing exceptionally well—whether that's gourmet shawarma, healthy meal prep, or authentic local soups. A focused menu reduces prep time and errors.
+To start, you need a niche. Cloud kitchens thrive on focused menus. Instead of offering 50 different meals, focus on doing one thing exceptionally well, whether that's gourmet shawarma, healthy meal prep, or authentic local soups. A focused menu reduces prep time and errors.
 
 Next, partner with delivery platforms like Chowdeck, Gokada, or Glovo. But don't rely solely on them. Set up your own Five9 storefront so your loyal customers can order directly from you without paying high platform commissions. You get paid upfront, and the delivery riders handle the logistics.`
   },
@@ -77,7 +78,7 @@ Next, partner with delivery platforms like Chowdeck, Gokada, or Glovo. But don't
 
 Check the Vehicle Identification Number (VIN): Always ask for the VIN and run a history check using online services. This will reveal if the car has been in a major accident, flooded, or has a salvage title. Many cars shipped into Nigeria have hidden pasts.
 
-Inspect the Engine and Fluids: Open the hood and check the oil. If it looks milky, it could mean a blown head gasket—a very expensive fix. Check the transmission fluid; it should be pinkish and not smell burnt.
+Inspect the Engine and Fluids: Open the hood and check the oil. If it looks milky, it could mean a blown head gasket, a very expensive fix. Check the transmission fluid; it should be pinkish and not smell burnt.
 
 The Test Drive is Non-Negotiable: Drive the car on both smooth highways and bumpy roads. Listen for clunks from the suspension. Ensure the steering is tight and the gears shift smoothly. A test drive reveals problems you can never see standing still.
 
@@ -87,13 +88,13 @@ Verify Customs Papers: This is strictly a Nigerian concern. Ensure the vehicle's
     slug: 'setting-the-right-prices-for-your-beauty-services',
     title: 'Setting the Right Prices for Your Beauty Services in 2024',
     category: 'Beauty',
-    content: `One of the biggest mistakes beauty professionals make is pricing based on what their competitors charge. If you do this, you are assuming your competitor's business is healthy—which is often not the case.
+    content: `One of the biggest mistakes beauty professionals make is pricing based on what their competitors charge. If you do this, you are assuming your competitor's business is healthy, which is often not the case.
 
 To price correctly, you must know your numbers. Calculate the cost of the products used per service (hair extensions, lash glue, nail acrylic). Then, calculate your overhead: rent, electricity, water, and the depreciation of your equipment. Finally, assign a value to your time.
 
 If a service takes 4 hours, and you want to earn ₦5,000 per hour, your labor cost is ₦20,000. Add product costs (say, ₦10,000) and a percentage for overhead (₦3,000). The baseline cost is ₦33,000. Your price must be above this to survive.
 
-Do not be afraid to price premium. Clients who pay more are generally more respectful of your time and show up for appointments. Consider offering tiered pricing—a basic package for budget clients and a VIP package with premium products for those willing to pay more.`
+Do not be afraid to price premium. Clients who pay more are generally more respectful of your time and show up for appointments. Consider offering tiered pricing: a basic package for budget clients and a VIP package with premium products for those willing to pay more.`
   },
   {
     slug: 'how-paystack-is-changing-online-payments-for-creatives',
@@ -191,12 +192,14 @@ export default function BlogArticle() {
           ))}
         </div>
 
-        <div className="mt-16 p-8 rounded-2xl bg-zinc-50 border border-zinc-200 text-center">
-          <h3 className="text-xl font-bold text-zinc-900 mb-2">Ready to grow your business?</h3>
-          <p className="text-zinc-500 text-sm mb-6">Stop the DM cycle. Get your professional storefront on Five9 today.</p>
-          <Link to="/signup" className="inline-block bg-zinc-900 text-white px-8 py-3 rounded-xl text-sm font-bold hover:bg-zinc-700 transition-all active:scale-95">
-            Get Started for ₦500
-          </Link>
+        <div className="mt-16">
+          <FreeWebsitePromo
+            variant="inline"
+            dark={false}
+            headline="Ready to grow your business?"
+            sub="Stop the DM cycle. Every business gets a free professional website on Five9 with bookings, payments and products. No monthly fee."
+            cta="Get started free"
+          />
         </div>
       </main>
     </div>

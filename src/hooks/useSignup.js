@@ -115,6 +115,8 @@ export function useSignup() {
     business_type: '',
     business_description: '',
     business_address: '',
+    state: '',
+    city: '',
     whatsapp_number: '',
     num_services: '',
     has_products: '',
@@ -129,6 +131,11 @@ export function useSignup() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setFormValues((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // Direct field setter used by controlled pickers (state/city).
+  const setField = (name, value) => {
     setFormValues((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -321,6 +328,8 @@ export function useSignup() {
       whatsapp_number,
       business_description,
       business_address,
+      state,
+      city,
       instagram_link,
       tiktok_link,
       has_products,
@@ -345,7 +354,7 @@ export function useSignup() {
     let finalSubaccountCode = null;
 
     try {
-      // 1. Create subaccount — still required so the business can
+      // 1. Create subaccount - still required so the business can
       //    receive bookings & product payments later. Nothing to do
       //    with the signup fee anymore, this is just the payout target.
       const subaccountRes = await fetchWithTimeout(
@@ -394,6 +403,8 @@ export function useSignup() {
       logoUrl,
       bio: business_description,
       location: business_address,
+      state,
+      city,
       instagram: instagram_link,
       tiktok: tiktok_link,
       referredBy: referralParam,
@@ -405,7 +416,7 @@ export function useSignup() {
 
     localStorage.setItem(`pending_signup_${businessSlug}`, JSON.stringify(tempBusinessData));
 
-    // 2. FREE SIGNUP — no Paystack. Go straight to onboarding.
+    // 2. FREE SIGNUP - no Paystack. Go straight to onboarding.
     //    save-business.cjs will set subscription_ends_at = null
     //    and product_limit = 5 on the new row.
     window.location.href = `/onboarding?slug=${businessSlug}`;
@@ -415,6 +426,7 @@ export function useSignup() {
     // State
     formValues,
     setFormValues,
+    setField,
     handleChange,
     currentStep,
     steps,

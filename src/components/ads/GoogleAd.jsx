@@ -12,10 +12,10 @@ let adsenseScriptLoading = false;
  * Renders a single AdSense ad slot.
  *
  * Props:
- *   slot       — the AdSense slot ID (required). See adSlots.js.
- *   className  — extra classes for the wrapper div.
- *   format     — 'auto' (default), 'fluid', 'horizontal', etc.
- *   layoutKey  — optional AdSense layout key for in-feed units.
+ *   slot       - the AdSense slot ID (required). See adSlots.js.
+ *   className  - extra classes for the wrapper div.
+ *   format     - 'auto' (default), 'fluid', 'horizontal', etc.
+ *   layoutKey  - optional AdSense layout key for in-feed units.
  */
 export default function GoogleAd({
   slot,
@@ -41,7 +41,7 @@ export default function GoogleAd({
         }
       } catch (e) {
         // AdSense throws "already have ads in this element" on repeat
-        // pushes for the same <ins>. This is expected — swallow it.
+        // pushes for the same <ins>. This is expected - swallow it.
       }
     };
 

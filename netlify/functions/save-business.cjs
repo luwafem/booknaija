@@ -36,7 +36,7 @@ function sanitizeDeep(input) {
 // ─── FEATURE FLAG MATRIX ────────────────────────────────────────
 // Maps every business type to its default feature flags at signup.
 //
-// Long forms are the CANONICAL values — they're what the signup
+// Long forms are the CANONICAL values - they're what the signup
 // dropdown submits, what the admin dashboard stores, and what
 // every other file in the codebase checks against.
 //
@@ -316,19 +316,37 @@ exports.handler = async function (event) {
     let bizPayload = {};
     const allowedFields = [
       'name', 'logo', 'tagline', 'bio', 'phone', 'whatsapp', 'email',
-      'location', 'lat', 'lng', 'hours', 'accent', 'theme',
+      'location', 'state', 'city', 'lat', 'lng', 'hours', 'accent', 'theme',
       'template',
       'google_maps_claimed', 'hero', 'hero_slides', 'team',
-      'subaccount_code', 'calendar_id', 'account_name', 'account_number',
-      'settlement_bank', 'active', 'ads_enabled', 'business_type',
+      'calendar_id', 'account_name', 'account_number',
+      'settlement_bank', 'business_type',
       'services_enabled', 'products_enabled', 'cars_enabled',
       'food_enabled', 'properties_enabled', 'estates_enabled',
       'socials', 'gallery', 'security_code', 'security_question_1',
       'security_answer_1', 'security_question_2', 'security_answer_2',
       'stats',
-      'custom_domain',
-      'product_limit'   // 👈 NEW — free tier cap, updated by upgrade flow
     ];
+    // Admin-only columns intentionally NOT writable here: active, ads_enabled,
+    // ad_free_until, custom_domain, custom_domain_*, product_limit,
+    // subscription_ends_at, affiliate_* , referral_count.
+    // `subaccount_code` is accepted on INSERT only (signup payout setup).
+    const insertOnlyFields = ['subaccount_code'];
+
+    if (d.state !== undefined) {
+      const st = d.state === null ? '' : String(d.state).trim();
+      if (st && st.length > 60) {
+        return { statusCode: 400, body: JSON.stringify({ error: 'State name is too long.' }) };
+      }
+      d.state = st || null;
+    }
+    if (d.city !== undefined) {
+      const ct = d.city === null ? '' : String(d.city).trim();
+      if (ct && ct.length > 80) {
+        return { statusCode: 400, body: JSON.stringify({ error: 'City name is too long.' }) };
+      }
+      d.city = ct || null;
+    }
 
     if (isNew) {
       // ─── NEW BUSINESS ───
@@ -340,10 +358,17 @@ exports.handler = async function (event) {
           bizPayload[field] = d[field];
         }
       }
+      for (const field of insertOnlyFields) {
+        if (d[field] !== undefined) {
+          bizPayload[field] = d[field];
+        }
+      }
 
-      // Ensure required fields for new business
+      // Ensure required fields for new business. Ads are on by default;
+      // ad-free time is only ever granted by admin or a Paystack purchase.
       bizPayload.slug = d.slug;
       bizPayload.active = true;
+      bizPayload.ads_enabled = true;
 
       // ─── FREE TIER: NO SUBSCRIPTION WINDOW ───
       // Signup is now free. New businesses start with
@@ -351,7 +376,7 @@ exports.handler = async function (event) {
       // They upgrade by paying ₦2,500/month via the dashboard.
       //
       // Old behaviour anchored a 30-day window to the Paystack
-      // reference's paid_at. That path is retired — the signup
+      // reference's paid_at. That path is retired - the signup
       // flow no longer goes through Paystack at all.
       //
       // The `subscription_ends_at IS NULL` check is what

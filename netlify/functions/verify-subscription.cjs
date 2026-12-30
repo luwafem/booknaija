@@ -1,7 +1,7 @@
 // netlify/functions/verify-subscription.cjs
 const { createClient } = require('@supabase/supabase-js');
 const xss = require('xss');
-// NOTE: validateCsrf import removed — this endpoint is called from the public
+// NOTE: validateCsrf import removed - this endpoint is called from the public
 // /onboarding page during signup, before any CSRF cookie exists. See below.
 
 const supabase = createClient(
@@ -99,15 +99,15 @@ exports.handler = async (event) => {
       return { statusCode: 400, body: JSON.stringify({ error: 'Missing reference or slug' }) };
     }
 
-    // ─── CSRF PROTECTION — INTENTIONALLY OMITTED ───
+    // ─── CSRF PROTECTION - INTENTIONALLY OMITTED ───
     // This endpoint is called from two places:
     //
-    //   1. src/pages/Onboarding.jsx — the public signup confirmation page.
+    //   1. src/pages/Onboarding.jsx - the public signup confirmation page.
     //      At this point NO authenticated session and NO CSRF cookie exist
     //      yet (getCsrfToken() is only called later, during handleSubmit).
     //      Requiring CSRF here would permanently block every signup.
     //
-    //   2. src/hooks/useDashboard.js — the subscription renewal callback.
+    //   2. src/hooks/useDashboard.js - the subscription renewal callback.
     //      Here the user IS authenticated, but the call is harmless: the only
     //      way to reach this code path is with a valid Paystack reference.
     //
@@ -159,7 +159,7 @@ exports.handler = async (event) => {
     // legit so the onboarding form is not blocked.
     if (!existingBiz) {
       console.log(
-        `ℹ️ Signup flow: business "${slug}" not yet in DB. Payment verified — returning success so onboarding can proceed.`
+        `ℹ️ Signup flow: business "${slug}" not yet in DB. Payment verified - returning success so onboarding can proceed.`
       );
       // DO NOT claim the reference here. The webhook (or the subsequent
       // save-business call) will own that row. If we claimed now, the webhook
@@ -177,7 +177,7 @@ exports.handler = async (event) => {
     // ─── 4. ATOMICALLY CLAIM the reference ───
     // This replaces the previous "check then insert" pattern, which had a
     // TOCTOU race with paystack-webhook.cjs: both functions could pass the
-    // check, both extend the subscription, both try to insert — one silently
+    // check, both extend the subscription, both try to insert - one silently
     // loses (23505) but the double extension has already happened.
     //
     // Claiming up‑front via INSERT (with 23505 as "already claimed") closes
@@ -210,7 +210,7 @@ exports.handler = async (event) => {
         };
       }
       // A real DB error (connection, permissions, missing table). Do NOT
-      // proceed — without a successful claim we have no protection against
+      // proceed - without a successful claim we have no protection against
       // double‑processing if the client retries.
       console.error('❌ Failed to claim reference:', claimErr.message);
       return {

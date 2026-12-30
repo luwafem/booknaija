@@ -25,7 +25,7 @@ function setCached(businessType, ads) {
 /**
  * Fetches local ads that match this business page.
  *
- * @param {string} businessType — e.g. 'Lash Artist'. If empty, only
+ * @param {string} businessType - e.g. 'Lash Artist'. If empty, only
  *   'all'-targeted ads are returned.
  * @returns {{ ads: Array, loading: boolean }}
  */

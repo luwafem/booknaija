@@ -11,7 +11,7 @@ export default function EstateoCTA({ biz, accent }) {
     biz.hero ||
     'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1600';
 
-  // 👇 Heading personalized with biz.name — reads naturally as a closing
+  // 👇 Heading personalized with biz.name - reads naturally as a closing
   //    invitation, and avoids duplicating the Hero tagline (which is the H1).
   const ctaHeading = `Ready to find your perfect property with ${biz.name}?`;
 
@@ -53,7 +53,7 @@ export default function EstateoCTA({ biz, accent }) {
               </p>
             </div>
 
-            {/* Right: CTA — already wired to biz.whatsapp and biz.phone */}
+            {/* Right: CTA - already wired to biz.whatsapp and biz.phone */}
             <div className="lg:col-span-2 flex flex-col sm:flex-row lg:flex-col gap-3 lg:items-end">
               {waLink && (
                 <a

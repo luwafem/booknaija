@@ -148,7 +148,7 @@ exports.handler = async (event) => {
     const sanitized = sanitizeDeep(parsedBody);
 
     // 👈 FIXED: `subaccountCode` removed from destructuring.
-    // We NEVER trust a client-supplied subaccount — it would let anyone
+    // We NEVER trust a client-supplied subaccount - it would let anyone
     // redirect a payment to an arbitrary Paystack subaccount.
     const {
       slug,
@@ -255,11 +255,11 @@ exports.handler = async (event) => {
     // 👈 FIXED: This is the critical block. Rules:
     //
     //   • Signup WITH affiliate ID  → route to the affiliate's subaccount
-    //                                 (60/40 split — affiliate gets ₦1,500,
+    //                                 (60/40 split - affiliate gets ₦1,500,
     //                                 platform keeps ₦1,000)
     //   • Signup WITHOUT affiliate  → platform account only (no split)
     //   • Booking / product / food / car (any) → route to the BUSINESS's
-    //                                 subaccount (95/5 split — business
+    //                                 subaccount (95/5 split - business
     //                                 keeps 95%, platform takes 5%)
     //
     // Never trust the client to supply a subaccount. Look it up server-side.
@@ -268,7 +268,7 @@ exports.handler = async (event) => {
 
     if (isSignup) {
       if (referredBy && referredBy.startsWith('aff_')) {
-        console.log(`Signup with affiliate ${referredBy} — looking up subaccount...`);
+        console.log(`Signup with affiliate ${referredBy} - looking up subaccount...`);
         const { data: affiliate, error: affErr } = await supabase
           .from('affiliates')
           .select('subaccount_code')
@@ -281,12 +281,12 @@ exports.handler = async (event) => {
           finalSubaccountCode = affiliate.subaccount_code;
           console.log(`✅ Signup split → affiliate subaccount ${finalSubaccountCode}`);
         } else {
-          console.warn(`⚠️ Affiliate ${referredBy} has no subaccount_code — signup falls back to platform account.`);
+          console.warn(`⚠️ Affiliate ${referredBy} has no subaccount_code - signup falls back to platform account.`);
         }
       }
       // No affiliate → no subaccount. Platform takes 100% of signup fee.
     } else {
-      // Booking flow — always route to the business's own subaccount.
+      // Booking flow - always route to the business's own subaccount.
       const { data: bizRow, error: bizErr } = await supabase
         .from('businesses')
         .select('subaccount_code')
@@ -354,7 +354,7 @@ exports.handler = async (event) => {
     if (finalSubaccountCode) {
       payload.subaccount = finalSubaccountCode;
       // `bearer: 'subaccount'` means the subaccount pays Paystack's transaction
-      // fee (1.5% + ₦100 cap). Standard practice — the business bears the cost
+      // fee (1.5% + ₦100 cap). Standard practice - the business bears the cost
       // of its own payment processing.
       payload.bearer = 'subaccount';
     }

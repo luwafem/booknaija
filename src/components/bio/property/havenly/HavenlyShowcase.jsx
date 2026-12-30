@@ -1,7 +1,7 @@
 // src/components/bio/property/havenly/HavenlyShowcase.jsx
 import { HAVENLY_BG, HAVENLY_BORDER, buildWhatsAppLink } from './HavenlyLayout';
 
-// Static feature lists — generic value props.
+// Static feature lists - generic value props.
 const LISTING_FEATURES = [
   'Find the ideal tenant in less than 15 days.',
   'Professional photos for your property.',

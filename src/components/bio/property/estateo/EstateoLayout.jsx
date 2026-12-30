@@ -8,14 +8,12 @@ import EstateoAgents from './EstateoAgents';
 import EstateoTestimonials from './EstateoTestimonials';
 import EstateoCTA from './EstateoCTA';
 import EstateoFooter from './EstateoFooter';
-// 👇 Shared ad primitives. Path is three levels up from
-// src/components/bio/property/estateo/ to src/components/ads/.
-// Before this change the Estateo template had no ad slots at all.
-import AdSlot from '../../../ads/AdSlot';
+// Unified ad containers: one banner + one sticky-mobile per business page.
+import AdContainer from '../../../ads/AdContainer';
 import StickyAd from '../../../ads/StickyAd';
+import Five9Attribution from '../../../ads/Five9Attribution';
 import {
   AD_SLOT_TOP,
-  AD_SLOT_FOOTER,
   AD_SLOT_STICKY_MOBILE,
 } from '../../../ads/adSlots';
 
@@ -24,9 +22,7 @@ export const EGREEN = '#0f4c42';
 export const EGREEN_DARK = '#0a3830';
 
 export default function EstateoLayout({ biz, accent, isDark, onSelectProperty }) {
-  // Ads kill-switch — same semantics as PropertyLayout, HavenlyLayout,
-  // and DefaultLayout. When an admin disables ads for a business, every
-  // slot on this template disappears.
+  // Legacy admin kill-switch; ad-free add-on is enforced at serve time.
   const adsEnabled = biz.adsEnabled !== false;
 
   return (
@@ -47,15 +43,15 @@ export default function EstateoLayout({ biz, accent, isDark, onSelectProperty })
         <main>
           <EstateoHero biz={biz} accent={accent} />
 
-          {/* ── TOP AD ──
-              Sits between the hero and the About section. Wrapper
-              matches Estateo's max-w-7xl / px-5 sm:px-8 lg:px-12
-              rhythm so the ad aligns with sibling sections. */}
+          {/* ── BANNER AD (one container per page) ── */}
           <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-            <AdSlot
-              slot={AD_SLOT_TOP}
+            <AdContainer
+              slug={biz.slug}
+              page="profile"
+              placement="banner"
               accent={accent}
               enabled={adsEnabled}
+              slot={AD_SLOT_TOP}
               format="horizontal"
               className="py-8 lg:py-12"
             />
@@ -72,26 +68,15 @@ export default function EstateoLayout({ biz, accent, isDark, onSelectProperty })
           <EstateoTestimonials biz={biz} accent={accent} />
           <EstateoCTA biz={biz} accent={accent} />
 
-          {/* ── FOOTER AD ──
-              Sits between the CTA and the footer. */}
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-            <AdSlot
-              slot={AD_SLOT_FOOTER}
-              accent={accent}
-              enabled={adsEnabled}
-              format="auto"
-              className="py-8 lg:py-12"
-            />
-          </div>
+          <Five9Attribution accent={accent} className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pb-8" />
         </main>
         <EstateoFooter biz={biz} accent={accent} />
       </div>
 
-      {/* ── STICKY MOBILE AD ──
-          Fixed bottom banner on phones only. Self-gates on scroll
-          position and dwell time, and never renders at lg+. Lives
-          outside the min-h-screen wrapper so it isn't clipped. */}
+      {/* ── STICKY MOBILE AD (one container per page) ── */}
       <StickyAd
+        slug={biz.slug}
+        page="profile"
         slot={AD_SLOT_STICKY_MOBILE}
         enabled={adsEnabled}
         accent={accent}

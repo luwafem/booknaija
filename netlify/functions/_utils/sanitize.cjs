@@ -3,7 +3,7 @@
 // Shared XSS sanitization helpers for Netlify Functions.
 //
 // ⚠️ This file exists but is currently UNUSED. Every function that
-// needs sanitization still defines its own inline copy — 18 files
+// needs sanitization still defines its own inline copy - 18 files
 // for sanitizeDeep, 4 files for sanitizeString. This file is the
 // intended eventual single source of truth; it just hasn't been
 // wired up yet.

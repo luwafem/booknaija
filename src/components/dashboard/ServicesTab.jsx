@@ -38,7 +38,7 @@ export default function ServicesTab({
           <h3 className="text-sm font-bold text-white tracking-tight">Services</h3>
           {isFreeTier && (
             <p className="text-[10px] text-zinc-500 mt-1">
-              {currentCount} / {limit} services used on free tier
+              {currentCount} / {limit} services used on your free website
             </p>
           )}
         </div>
@@ -54,21 +54,18 @@ export default function ServicesTab({
 
       {/* ── UPGRADE BANNER ── */}
       {atLimit && (
-        <div
-          className="rounded-2xl p-5 text-white"
-          style={{ background: 'linear-gradient(135deg, #7c3aed, #a855f7)' }}
-        >
+        <div className="rounded-2xl p-5 text-white bg-zinc-900 border border-white/10">
           <div className="flex items-start gap-3 mb-3">
-            <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+            <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
             <div className="flex-1">
-              <p className="text-sm font-bold">Free tier limit reached</p>
-              <p className="text-xs text-white/80 mt-0.5 leading-relaxed">
-                You've used all {limit} service slots on the free plan.
-                Upgrade to Premium to add unlimited services and get 30 days of bookings.
+              <p className="text-sm font-bold">Free listing limit reached</p>
+              <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
+                You've used all {limit} service slots included with your free website.
+                Your website stays free. Unlock unlimited services with the optional legacy monthly plan.
               </p>
             </div>
           </div>
@@ -77,7 +74,7 @@ export default function ServicesTab({
             onClick={onUpgradeClick}
             className="w-full bg-white text-zinc-900 font-bold py-3 rounded-full text-[11px] tracking-[0.15em] uppercase transition-all duration-300 hover:bg-zinc-100 active:scale-[0.98]"
           >
-            Upgrade to Premium — ₦2,500/month
+            Unlock unlimited for ₦2,500/month
           </button>
         </div>
       )}

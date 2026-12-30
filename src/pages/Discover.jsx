@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import SEO from '../hooks/useSEO';
+import FreeWebsitePromo from '../components/promo/FreeWebsitePromo';
 
 export default function Discover() {
   const [businesses, setBusinesses] = useState([]);
@@ -152,6 +153,11 @@ export default function Discover() {
                 </div>
               </Link>
             ))}
+          </div>
+
+          {/* Free website promo */}
+          <div className="mt-20">
+            <FreeWebsitePromo variant="banner" dark={false} className="px-0 sm:px-0" />
           </div>
 
           {/* Empty State */}

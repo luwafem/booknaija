@@ -3,6 +3,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useBusinessWithSEO } from '../hooks/useBusinessWithSEO';
 import SEO from '../hooks/useSEO';
 import BookingForm from '../components/BookingForm';
+import AdContainer from '../components/ads/AdContainer';
+import StickyAd from '../components/ads/StickyAd';
+import Five9Attribution from '../components/ads/Five9Attribution';
+import { AD_SLOT_TOP, AD_SLOT_STICKY_MOBILE } from '../components/ads/adSlots';
 
 export default function BookingPage() {
   const { slug } = useParams();
@@ -139,7 +143,7 @@ export default function BookingPage() {
   }
 
   return (
-    <div className={`min-h-screen pb-12 ${isDark ? 'bg-[#0a0a0a] text-white' : 'bg-stone-50 text-stone-900'}`}>
+    <div className={`min-h-screen pb-40 md:pb-12 ${isDark ? 'bg-[#0a0a0a] text-white' : 'bg-stone-50 text-stone-900'}`}>
       <SEO title={`Book ${biz.name}`} description={`Complete your booking with ${biz.name}`} noIndex={true} />
 
       <div className="max-w-lg mx-auto px-6 pt-6">
@@ -170,6 +174,18 @@ export default function BookingPage() {
             </div>
           </div>
         </div>
+
+        {/* ── BANNER AD (one container on the booking page) ── */}
+        <AdContainer
+          slug={biz.slug || slug}
+          page="booking"
+          placement="banner"
+          accent={accent}
+          enabled={biz.adsEnabled !== false}
+          slot={AD_SLOT_TOP}
+          format="horizontal"
+          className="mb-8"
+        />
 
         {/* The actual BookingForm */}
         <BookingForm
@@ -216,7 +232,18 @@ export default function BookingPage() {
             ← Back to {biz.name}
           </a>
         </div>
+
+        <Five9Attribution accent={accent} dark={isDark} className="mt-6" />
       </div>
+
+      {/* ── STICKY MOBILE AD (one container on the booking page) ── */}
+      <StickyAd
+        slug={biz.slug || slug}
+        page="booking"
+        accent={accent}
+        enabled={biz.adsEnabled !== false}
+        slot={AD_SLOT_STICKY_MOBILE}
+      />
     </div>
   );
 }

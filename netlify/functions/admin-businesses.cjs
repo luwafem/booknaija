@@ -92,7 +92,7 @@ exports.handler = async (event) => {
       //
       // All comparisons use the ISO string representation, which Supabase
       // accepts for timestamp columns. `new Date().toISOString()` produces
-      // e.g. "2026-06-29T21:36:25.087Z" — direct comparison against the
+      // e.g. "2026-06-29T21:36:25.087Z" - direct comparison against the
       // stored timestamptz column is lexicographic-safe because both are
       // UTC ISO 8601.
       const nowIso = new Date().toISOString();
@@ -308,7 +308,7 @@ exports.handler = async (event) => {
               text += `Your domain is now live and routing to Five9. 🎉\n\n`;
             }
             html += `<p>If you have any questions, reply to this email.</p>`;
-            text += `If you have any questions, reply to this email.\n\n— Five9 Team`;
+            text += `If you have any questions, reply to this email.\n\nFive9 Team`;
 
             await notifyBusiness(biz.email, biz.name, subject, html, text);
           }

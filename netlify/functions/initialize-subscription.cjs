@@ -157,7 +157,7 @@ exports.handler = async (event) => {
     // ─── 3. Build callback URL ───
     // Paystack appends `&reference=XXX&trxref=XXX` to whatever callback_url
     // we pass. The `?sub_ref=SUCCESS` marker is just a hint that the user
-    // returned from a subscription payment — the real reference is read from
+    // returned from a subscription payment - the real reference is read from
     // the `reference`/`trxref` params by useDashboard.js.
     const baseUrl = process.env.SITE_URL || process.env.URL || 'https://five9.com.ng';
     const cleanBaseUrl = baseUrl.replace(/\/$/, '');

@@ -156,6 +156,15 @@ export default function OnboardingSuccess() {
             </Link>
           </div>
 
+          {/* Ad-free upsell */}
+          <div className="mt-6 bg-zinc-900 border border-zinc-800 rounded-2xl p-5 text-left">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-400 mb-1.5">Optional · ₦1,000 / 30 days</p>
+            <h3 className="text-sm font-bold text-white mb-1">Prefer a cleaner page? Go ad-free.</h3>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Your website is free forever. Ads keep it free. If you'd rather hide every ad container on your pages for 30 days, you can add the ad-free pass anytime from your dashboard.
+            </p>
+          </div>
+
           {/* Helper Links */}
           <div className="mt-6 text-center space-y-2">
             <p className="text-xs text-zinc-500">

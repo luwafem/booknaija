@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import SEO from '../hooks/useSEO';
+import FreeWebsitePromo from '../components/promo/FreeWebsitePromo';
 
 const articles = [
   {
@@ -17,7 +18,7 @@ const articles = [
   {
     slug: 'what-to-check-before-renting-a-car-in-lagos',
     title: 'What to Check Before Renting a Car in Lagos',
-    excerpt: 'Before you pay for that car rental, make sure you check these 7 crucial things — from tire condition to insurance coverage — to avoid getting scammed or stranded.',
+    excerpt: 'Before you pay for that car rental, make sure you check these 7 crucial things, from tire condition to insurance coverage, to avoid getting scammed or stranded.',
     category: 'Cars'
   },
   {
@@ -84,6 +85,8 @@ export default function Blog() {
         </div>
       </nav>
 
+      <FreeWebsitePromo variant="strip" dark={false} />
+
       <main className="max-w-4xl mx-auto px-6 pt-16 pb-24">
         <header className="mb-16">
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-zinc-900 mb-4">
@@ -115,6 +118,15 @@ export default function Blog() {
               </span>
             </Link>
           ))}
+        </div>
+
+        <div className="mt-16">
+          <FreeWebsitePromo
+            variant="inline"
+            dark={false}
+            headline="Running a business in Nigeria? Get your free website."
+            sub="Every business gets a free Five9 website with bookings, payments, products and a Google Maps pin. No monthly fee."
+          />
         </div>
       </main>
     </div>

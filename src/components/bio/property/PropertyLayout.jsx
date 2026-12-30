@@ -5,13 +5,12 @@ import PropertyEstates from './PropertyEstates';
 import PropertyListings from './PropertyListings';
 import PropertyAbout from './PropertyAbout';
 import PropertyFooter from './PropertyFooter';
-// 👇 Shared ad primitives. Property businesses previously had NO ad slots
-// at all — this is what closes that gap.
-import AdSlot from '../../ads/AdSlot';
+// Unified ad containers: one banner + one sticky-mobile per business page.
+import AdContainer from '../../ads/AdContainer';
 import StickyAd from '../../ads/StickyAd';
+import Five9Attribution from '../../ads/Five9Attribution';
 import {
   AD_SLOT_TOP,
-  AD_SLOT_FOOTER,
   AD_SLOT_STICKY_MOBILE,
 } from '../../ads/adSlots';
 
@@ -29,9 +28,8 @@ export default function PropertyLayout({ biz, accent, isDark, onSelectProperty }
   const showEstates = estatesEnabled && estates.length > 0;
   const showProperties = propertiesEnabled && (biz.properties || []).length > 0;
 
-  // Ads kill-switch: same flag that drives the Default layout. When
-  // an admin disables ads for a business (AdSense policy violation,
-  // for example), this whole layout stops rendering every ad slot.
+  // Legacy admin kill-switch. The ad-free add-on is enforced server-side by
+  // /api/ads/v1/serve (suppressed:true), so no client-side ad-free check here.
   const adsEnabled = biz.adsEnabled !== false;
 
   return (
@@ -44,14 +42,15 @@ export default function PropertyLayout({ biz, accent, isDark, onSelectProperty }
         <PropertyHeader biz={biz} accent={accent} isDark={isDark} />
         <PropertyHero biz={biz} accent={accent} isDark={isDark} />
 
-        {/* ── TOP AD ──
-            Sits between the hero and the property listings. Uses the
-            shared <AdSlot> so styling matches the Default layout. */}
+        {/* ── BANNER AD (one container per page) ── */}
         <div className="px-6 sm:px-10 lg:px-14">
-          <AdSlot
-            slot={AD_SLOT_TOP}
+          <AdContainer
+            slug={biz.slug}
+            page="profile"
+            placement="banner"
             accent={accent}
             enabled={adsEnabled}
+            slot={AD_SLOT_TOP}
             format="horizontal"
             className="py-8 lg:py-12"
           />
@@ -77,26 +76,15 @@ export default function PropertyLayout({ biz, accent, isDark, onSelectProperty }
 
         <PropertyAbout biz={biz} accent={accent} isDark={isDark} />
 
-        {/* ── FOOTER AD ──
-            Sits between the About section and the footer. */}
-        <div className="px-6 sm:px-10 lg:px-14">
-          <AdSlot
-            slot={AD_SLOT_FOOTER}
-            accent={accent}
-            enabled={adsEnabled}
-            format="auto"
-            className="py-8 lg:py-12"
-          />
-        </div>
+        <Five9Attribution accent={accent} dark={isDark} className="px-6 pb-6" />
 
         <PropertyFooter biz={biz} accent={accent} isDark={isDark} />
       </div>
 
-      {/* ── STICKY MOBILE AD ──
-          Fixed bottom banner on phones only. Self-gates on scroll
-          position and dwell time, and never renders at lg+. Lives
-          outside the main div so it isn't clipped. */}
+      {/* ── STICKY MOBILE AD (one container per page) ── */}
       <StickyAd
+        slug={biz.slug}
+        page="profile"
         slot={AD_SLOT_STICKY_MOBILE}
         enabled={adsEnabled}
         accent={accent}

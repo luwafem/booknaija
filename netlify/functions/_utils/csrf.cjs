@@ -22,9 +22,9 @@ function safeEqual(a, b) {
  *
  * Both must be present, correctly formatted (64 lowercase hex chars), and match.
  *
- * @param {object} event         — Netlify Lambda event
- * @param {object} [options]     — Optional configuration
- * @param {boolean} [options.required=true] — If false, missing token is treated
+ * @param {object} event         - Netlify Lambda event
+ * @param {object} [options]     - Optional configuration
+ * @param {boolean} [options.required=true] - If false, missing token is treated
  *   as valid (returns true). Useful for endpoints reachable from public,
  *   pre-auth pages where no CSRF cookie has been issued yet. The caller is
  *   responsible for ensuring an alternative anti-abuse mechanism (rate limits,
@@ -47,7 +47,7 @@ function validateCsrf(event, options = {}) {
     const cookies = cookie.parse(headers.cookie || '');
     csrfCookie = cookies.csrf_token || null;
   } catch (err) {
-    console.warn('CSRF validation failed: could not parse cookie header —', err.message);
+    console.warn('CSRF validation failed: could not parse cookie header -', err.message);
     // If we can't parse the cookie and CSRF isn't required, allow through.
     return !required;
   }
@@ -57,7 +57,7 @@ function validateCsrf(event, options = {}) {
   // ─── Nothing present at all ───
   if (!csrfCookie && !csrfHeader) {
     if (!required) {
-      // Caller opted out and no tokens were sent — treat as valid.
+      // Caller opted out and no tokens were sent - treat as valid.
       return true;
     }
     console.warn('CSRF validation failed: missing cookie and header');

@@ -1,4 +1,5 @@
 // src/components/signup/StepBusinessInfo.jsx
+import LocationFields from '../ui/LocationFields';
 
 const DEFAULT_BUSINESS_TYPES = [
   'Lash Artist',
@@ -19,6 +20,7 @@ const DEFAULT_BUSINESS_TYPES = [
 export default function StepBusinessInfo({
   formValues,
   handleChange,
+  setField,
   currentTypeFeatures,
   inputBase,
   selectBase,
@@ -88,6 +90,22 @@ export default function StepBusinessInfo({
           </select>
           <ChevronDown />
         </div>
+      </div>
+
+      <div>
+        <p className={labelBase}>Where do you operate? *</p>
+        <p className="text-xs text-zinc-400 mb-2">
+          Used to show your business to nearby customers and to match relevant local ads on your page.
+          {!formValues.state && <span className="text-amber-400"> Please select your state.</span>}
+        </p>
+        <LocationFields
+          state={formValues.state || ''}
+          city={formValues.city || ''}
+          onChange={setField || ((name, value) => handleChange({ target: { name, value } }))}
+          inputClass={`${inputBase} appearance-none pr-8`}
+          labelClass="block text-xs font-medium text-zinc-400 mb-1"
+          idPrefix="signup"
+        />
       </div>
 
       {currentTypeFeatures && (

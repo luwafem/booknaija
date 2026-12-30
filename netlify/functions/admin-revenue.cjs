@@ -19,9 +19,9 @@ exports.handler = async (event) => {
 
     // ─── Total Revenue (all time) ──
     // Sources that represent real money collected:
-    //   • 'webhook' — Paystack charge.success webhook (primary path)
-    //   • 'manual'  — admin-entered manual payment (admin-manual-payment.cjs)
-    //   • 'verify'  — verify-subscription.cjs won the idempotency race
+    //   • 'webhook' - Paystack charge.success webhook (primary path)
+    //   • 'manual'  - admin-entered manual payment (admin-manual-payment.cjs)
+    //   • 'verify'  - verify-subscription.cjs won the idempotency race
     //                 against the webhook. Same payment, different claimer.
     //                 Must be counted or that revenue is invisible.
     const { data: totalData, error: totalErr } = await supabase

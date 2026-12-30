@@ -262,7 +262,7 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
             </div>
           )}
 
-          {/* Footer — Details (left) · Add (right) */}
+          {/* Footer - Details (left) · Add (right) */}
           <div className="mt-auto pt-4 flex items-center justify-between" style={{ borderTop: "1px solid " + accent + '15' }}>
             <button
               onClick={openModal}

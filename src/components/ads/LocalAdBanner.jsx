@@ -5,11 +5,11 @@ import { useState } from 'react';
  * One local partner ad, visually distinct from AdSense.
  *
  * Deliberate design choices for AdSense policy safety:
- *   • Solid white background — AdSense containers are tinted
- *   • 2px border — AdSense containers have 1px tinted borders
- *   • Large advertiser logo top-left — AdSense has no logo
- *   • "From a Five9 partner" label — AdSense says "Sponsored"
- *   • Rounded-2xl — AdSense uses rounded-2xl too, but the rest of the
+ *   • Solid white background - AdSense containers are tinted
+ *   • 2px border - AdSense containers have 1px tinted borders
+ *   • Large advertiser logo top-left - AdSense has no logo
+ *   • "From a Five9 partner" label - AdSense says "Sponsored"
+ *   • Rounded-2xl - AdSense uses rounded-2xl too, but the rest of the
  *     visual language (colors, layout, label) is different enough that
  *     no reviewer would confuse them
  *

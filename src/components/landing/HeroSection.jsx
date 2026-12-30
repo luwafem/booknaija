@@ -9,7 +9,7 @@ export default function HeroSection({
   searchResults,
   hasSearched,
   heroTitle = 'Your business, always online',
-  heroDescription = 'Stop losing customers to broken DMs. Get a professional page that handles bookings, payments, and Google visibility — all in one link.',
+  heroDescription = 'Stop losing customers to broken DMs. Get a professional page that handles bookings, payments, and Google visibility, all in one link.',
   heroImage = '',
   heroLoading = false, // 👈 NEW
 }) {
@@ -35,7 +35,7 @@ export default function HeroSection({
               </Link>
             </div>
             <p className="mt-4 text-sm text-zinc-500">
-              ₦2,500/month. Cancel anytime. Refer 3 friends = 1 free month.
+              100% free website. No monthly fee. Ads keep Five9 free for everyone.
             </p>
 
             <div className="mt-10 max-w-sm mx-auto sm:mx-0">

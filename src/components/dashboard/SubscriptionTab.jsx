@@ -17,6 +17,7 @@ export default function SubscriptionTab({
   subscriptionHistory = [],
   historyLoading = false,
   fetchSubscriptionHistory, // 👈 NEW prop
+  onGoAdFree = () => {},
 }) {
   const queryClient = useQueryClient(); // 👈 ADD
   const [showHistory, setShowHistory] = useState(false);
@@ -24,6 +25,7 @@ export default function SubscriptionTab({
   // Use parent props for status – do NOT recompute here
   const subscriptionEndsAt = biz.subscription_ends_at ? new Date(biz.subscription_ends_at) : null;
   const hasSubscription = !!subscriptionEndsAt;
+  const isFreeTier = !hasSubscription;
   const isActive = !isExpired && hasSubscription && subscriptionEndsAt > new Date();
 
   const formattedEndDate = subscriptionEndsAt
@@ -34,8 +36,9 @@ export default function SubscriptionTab({
       })
     : 'Not set';
 
-  // Determine status for display – use parent values
-  const status = isActive ? 'active' : isWarning ? 'warning' : 'expired';
+  // Determine status for display – free websites never expire; only legacy
+  // monthly subscriptions can be warning/expired.
+  const status = isFreeTier ? 'free' : isActive ? 'active' : isWarning ? 'warning' : 'expired';
 
   // Group history by month/year for display
   const groupedHistory = subscriptionHistory.reduce((acc, item) => {
@@ -76,14 +79,16 @@ export default function SubscriptionTab({
             </button>
             <span
               className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                status === 'active'
+                status === 'active' || status === 'free'
                   ? 'bg-green-500/20 text-green-400 border border-green-500/30'
                   : status === 'warning'
                   ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
                   : 'bg-red-500/20 text-red-400 border border-red-500/30'
               }`}
             >
-              {status === 'active'
+              {status === 'free'
+                ? 'Free website'
+                : status === 'active'
                 ? 'Active'
                 : status === 'warning'
                 ? 'Expiring Soon'
@@ -97,14 +102,14 @@ export default function SubscriptionTab({
           <div className="flex items-start gap-4 p-4 rounded-xl bg-white/[0.03] border border-white/[0.06]">
             <div
               className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                status === 'active'
+                status === 'active' || status === 'free'
                   ? 'bg-green-500/20 text-green-400'
                   : status === 'warning'
                   ? 'bg-yellow-500/20 text-yellow-400'
                   : 'bg-red-500/20 text-red-400'
               }`}
             >
-              {status === 'active' ? (
+              {status === 'active' || status === 'free' ? (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
@@ -120,14 +125,18 @@ export default function SubscriptionTab({
             </div>
             <div>
               <p className="text-sm font-medium text-white">
-                {status === 'active'
+                {status === 'free'
+                  ? 'Your website is free and accepting bookings'
+                  : status === 'active'
                   ? `Your page is active and accepting bookings`
                   : status === 'warning'
-                  ? `Your subscription expires in ${daysLeft} day${daysLeft > 1 ? 's' : ''}`
+                  ? `Your legacy subscription expires in ${daysLeft} day${daysLeft > 1 ? 's' : ''}`
                   : 'Your page is currently inactive'}
               </p>
               <p className="text-xs text-zinc-400 mt-0.5">
-                {subscriptionEndsAt
+                {status === 'free'
+                  ? 'No monthly fee, forever. Ads keep Five9 free.'
+                  : subscriptionEndsAt
                   ? status === 'active'
                     ? `Valid until ${formattedEndDate}`
                     : status === 'warning'
@@ -142,22 +151,39 @@ export default function SubscriptionTab({
           <div className="grid grid-cols-2 gap-4">
             <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
               <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">Plan</p>
-              <p className="text-sm font-bold text-white mt-1">Monthly</p>
-              <p className="text-[10px] text-zinc-500">₦2,500 / month</p>
+              <p className="text-sm font-bold text-white mt-1">
+                {isFreeTier ? 'Free website' : 'Legacy monthly'}
+              </p>
+              <p className="text-[10px] text-zinc-500">
+                {isFreeTier ? '₦0 / forever' : '₦2,500 / month'}
+              </p>
             </div>
             <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
               <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-[0.2em]">Page Status</p>
-              <p className={`text-sm font-bold mt-1 ${status === 'active' ? 'text-green-400' : 'text-red-400'}`}>
-                {status === 'active' ? 'Live' : 'Hidden'}
+              <p className={`text-sm font-bold mt-1 ${status === 'active' || status === 'free' ? 'text-green-400' : 'text-red-400'}`}>
+                {status === 'active' || status === 'free' ? 'Live' : 'Hidden'}
               </p>
               <p className="text-[10px] text-zinc-500">
-                {status === 'active' ? 'Visible to customers' : 'Not accepting bookings'}
+                {status === 'active' || status === 'free' ? 'Visible to customers' : 'Not accepting bookings'}
               </p>
             </div>
           </div>
 
           {/* Action buttons */}
-          {status === 'expired' || status === 'warning' ? (
+          {status === 'free' ? (
+            <>
+              <button
+                type="button"
+                onClick={onGoAdFree}
+                className="w-full bg-white/[0.06] border border-white/[0.06] text-white font-bold py-3.5 rounded-full hover:bg-white/[0.10] transition-all duration-300 active:scale-[0.98] text-[11px] tracking-[0.15em] uppercase"
+              >
+                Optional: go ad-free for ₦1,000 / 30 days
+              </button>
+              <p className="text-[10px] text-zinc-500 text-center">
+                Your website is free forever. Ads keep it free; the ad-free pass is an optional extra.
+              </p>
+            </>
+          ) : status === 'expired' || status === 'warning' ? (
             <>
               {subMsg && (
                 <div className="bg-zinc-800/80 border border-zinc-700 rounded-xl px-4 py-2.5 text-center">
@@ -173,8 +199,8 @@ export default function SubscriptionTab({
                 {subLoading
                   ? 'Processing...'
                   : status === 'expired'
-                  ? 'Reactivate Page — ₦2,500'
-                  : 'Renew Subscription — ₦2,500'}
+                  ? 'Reactivate Page · ₦2,500'
+                  : 'Renew Subscription · ₦2,500'}
               </button>
               {status === 'warning' && (
                 <p className="text-[10px] text-zinc-500 text-center">

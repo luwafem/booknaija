@@ -3,17 +3,16 @@ import { useParams, useSearchParams, useNavigate, Navigate } from 'react-router-
 import { useState, useEffect } from 'react';
 import { useBusinessWithSEO } from '../hooks/useBusinessWithSEO';
 import { usePaginatedItems } from '../hooks/usePaginatedItems';
-import { useLocalAds } from '../hooks/useLocalAds';   // 👈 NEW
 import SEO from '../hooks/useSEO';
 // 👇 LAYOUT_MAP is used to check whether the resolved layout is a
 // property-template so we can pick the right props branch. It's NOT
-// used for the ad logic anymore — each layout handles its own ad slots.
+// used for the ad logic anymore - each layout handles its own ad slots.
 import { getLayoutComponent, LAYOUT_MAP } from '../data/layouts';
 
 // 👇 REMOVED: inline GoogleAd, ReferralLink, SectionHeading, useRef.
 // 👇 REMOVED: StickyAd + AD_SLOT_STICKY_MOBILE imports.
 //    Reason: DefaultLayout already renders <StickyAd> internally, and
-//    the previous comment claiming StickyAd "self-dedupes" was wrong —
+//    the previous comment claiming StickyAd "self-dedupes" was wrong -
 //    `dismissed` is component-local state, so two instances render two
 //    stacked banners. Rendering it here caused a double-sticky bug on
 //    every Default-layout page. The property templates also render their
@@ -44,18 +43,8 @@ export default function BioPage() {
     structuredData
   } = useBusinessWithSEO(slug);
 
-  // ─── LOCAL ADS ───────────────────────────────────────────────
-  // Fetches active partner ads matching this business's type. The
-  // hook caches per businessType for 5 min (same TTL as the server's
-  // Cache-Control header on get-local-ads.cjs), so navigating between
-  // pages of the same type doesn't refetch.
-  //
-  // When biz is still loading, biz?.businessType is undefined and the
-  // hook is called with '' — which returns only 'all'-targeted ads.
-  // That's harmless: DefaultLayout won't render anything because
-  // `loading` short-circuits below. Once biz resolves, the hook
-  // re-runs with the real businessType and picks up type-targeted ads.
-  const { ads: localAds } = useLocalAds(biz?.businessType || '');
+  // Local ad campaigns are now served per-container by <AdContainer> via
+  // /api/ads/v1/serve (one banner + one sticky per business page).
 
   const [searchQuery, setSearchQuery] = useState(codeParam);
   const [isSearchActive, setIsSearchActive] = useState(!!codeParam);
@@ -226,28 +215,14 @@ export default function BioPage() {
   // Decide the props branch by comparing against the ACTUAL resolved
   // component, not by guessing from business type. A non-property
   // business with `propertiesEnabled = true` will still get DefaultLayout
-  // back from the resolver — this comparison keeps the props correct.
+  // back from the resolver - this comparison keeps the props correct.
   const usePropertyLayout = LayoutComponent === LAYOUT_MAP.property.default;
 
-  // ─── Ad gating for DefaultLayout ────────────────────────────
-  // These three flags are the SINGLE SOURCE OF TRUTH for the Default
-  // layout's ad visibility. Previously DefaultLayout *also* computed its
-  // own `adsEnabled` from `biz.adsEnabled !== false`, which meant two
-  // gates that happened to agree today but would drift the moment
-  // anyone added a per-slot rule. That local computation has now been
-  // removed from DefaultLayout — it reads only these three props.
-  //
-  // Property templates ignore these three props entirely; they compute
-  // their own `adsEnabled` internally and render their own slots.
-  const adsAllowedForBusiness = biz.adsEnabled !== false && !usePropertyLayout;
-  const totalItems = isSearchActive
-    ? filteredServices.length + filteredProducts.length + filteredFood.length + filteredCars.length
-    : servicesTotal + productsTotal + foodTotal + carsTotal;
-  const hasAnyContent = showServices || showProducts || showFood || showCars;
-
-  const showPrimaryAd = adsAllowedForBusiness && hasAnyContent && !isSearchActive;
-  const showSecondaryAd = adsAllowedForBusiness && hasAnyContent && !isSearchActive && totalItems >= 6;
-  const showFooterAd = adsAllowedForBusiness && hasAnyContent && !isSearchActive && totalItems >= 4;
+  // ─── Ads ────────────────────────────────────────────────────
+  // Every business page gets one banner container + one sticky-mobile
+  // container, owned by the active layout. Visibility is decided by the
+  // business-level admin kill switch (`ads_enabled`) on the client, and by
+  // serve-time suppression (ad-free add-on / kill switch) on the server.
 
   // ─── Handlers ────────────────────────────────────────────────
   const handleSearch = (e) => {
@@ -382,9 +357,9 @@ export default function BioPage() {
   // ─── Render the selected layout ─────────────────────────────
   //
   // Both branches render their own <StickyAd> internally:
-  //   • DefaultLayout  — has <StickyAd> at its root
+  //   • DefaultLayout  - has <StickyAd> at its root
   //   • Property layouts (PropertyLayout, EstateoLayout, HavenlyLayout)
-  //     — each has <StickyAd> at its root
+  //     - each has <StickyAd> at its root
   //
   // BioPage deliberately does NOT render a <StickyAd> of its own.
   // An earlier version did, as a "fallback", but StickyAd's `dismissed`
@@ -393,12 +368,8 @@ export default function BioPage() {
   // risked an AdSense policy flag for multiple sticky units.
   //
   if (usePropertyLayout) {
-    // Property layout – pass property‑specific handler.
-    // No `localAds` here: property templates don't render a partner
-    // banner (they only render AdSense slots). If you later want
-    // local ads on property pages, add a <LocalAdBanner> call to
-    // PropertyLayout / EstateoLayout / HavenlyLayout and thread
-    // `localAds` through `commonProps` here.
+    // Property layout – each template renders its own unified banner,
+    // sticky-mobile ad container and Five9 attribution strip.
     return (
       <LayoutComponent
         {...commonProps}
@@ -408,8 +379,6 @@ export default function BioPage() {
   }
 
   // Default (non‑property) layout – pass all the handlers and data.
-  // 👇 NEW: `localAds` is threaded through so DefaultLayout can render
-  //    <LocalAdBanner> between the search bar and the accent divider.
   return (
     <LayoutComponent
       {...commonProps}
@@ -445,10 +414,6 @@ export default function BioPage() {
       carsHasMore={carsHasMore}
       loadMoreCars={loadMoreCars}
       carsLoading={carsLoading}
-      localAds={localAds}                         // 👈 NEW
-      showPrimaryAd={showPrimaryAd}
-      showSecondaryAd={showSecondaryAd}
-      showFooterAd={showFooterAd}
       faqs={faqs}
       faqQ={faqQ}
       faqA={faqA}

@@ -1,10 +1,14 @@
-// PropertyDetails.jsx — with shortlet "Check Availability" on WhatsApp
+// PropertyDetails.jsx - with shortlet "Check Availability" on WhatsApp
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Navigate, Link } from 'react-router-dom';
 import { useBusinessWithSEO } from '../hooks/useBusinessWithSEO';
 import SEO from '../hooks/useSEO';
 import PropertyHeader from '../components/bio/property/PropertyHeader';
 import PropertyFooter from '../components/bio/property/PropertyFooter';
+import AdContainer from '../components/ads/AdContainer';
+import StickyAd from '../components/ads/StickyAd';
+import Five9Attribution from '../components/ads/Five9Attribution';
+import { AD_SLOT_TOP, AD_SLOT_STICKY_MOBILE } from '../components/ads/adSlots';
 
 export default function PropertyDetails() {
   const { slug, propertyId } = useParams();
@@ -35,7 +39,7 @@ export default function PropertyDetails() {
   // navigation twice on the initial render, and any error boundary
   // wrapping this page would see a returned-undefined render.
   //
-  // <Navigate> is the declarative redirect component — it renders
+  // <Navigate> is the declarative redirect component - it renders
   // nothing, respects the React lifecycle, and is safe under StrictMode.
   // `replace` means the failed URL is swapped in history rather than
   // pushed, so Back from the redirect target skips the broken URL.
@@ -136,6 +140,18 @@ export default function PropertyDetails() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
             Back to Portfolio
           </Link>
+
+          {/* ── BANNER AD (one container on the property page) ── */}
+          <AdContainer
+            slug={biz.slug}
+            page="property"
+            placement="banner"
+            accent={accent}
+            enabled={biz.adsEnabled !== false}
+            slot={AD_SLOT_TOP}
+            format="horizontal"
+            className="mb-10"
+          />
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-16">
             
@@ -297,6 +313,20 @@ export default function PropertyDetails() {
             {isShortlet ? 'Check Availability' : isInspection ? 'Inspect' : 'Book Now'}
           </button>
         </div>
+      </div>
+
+      {/* ── STICKY MOBILE AD - sits above the fixed mobile CTA bar ── */}
+      <StickyAd
+        slug={biz.slug}
+        page="property"
+        accent={accent}
+        enabled={biz.adsEnabled !== false}
+        slot={AD_SLOT_STICKY_MOBILE}
+        bottomOffsetClass="bottom-[76px]"
+      />
+
+      <div className="px-6 pb-10">
+        <Five9Attribution accent={accent} dark={isDark} />
       </div>
 
       <PropertyFooter biz={biz} accent={accent} isDark={isDark} />
