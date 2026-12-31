@@ -1,33 +1,12 @@
 import { useState, useEffect } from 'react';
+import { onAccent, readableAccent } from './siteUtils';
 
 const SCROLLBAR_HIDE_CSS = `.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}`;
 
-const colorHexMap = {
-  'red': '#ef4444', 'blue': '#3b82f6', 'green': '#22c55e', 
-  'black': '#000000', 'white': '#ffffff', 'yellow': '#eab308',
-  'pink': '#ec4899', 'purple': '#a855f7', 'orange': '#f97316',
-  'brown': '#92400e', 'gray': '#6b7280', 'grey': '#6b7280',
-  'gold': '#d4af37', 'silver': '#c0c0c0', 'beige': '#f5f5dc',
-  'navy': '#000080', 'coral': '#ff7f50', 'teal': '#14b8a6',
-  'cream': '#fffdd0', 'ivory': '#fffff0', 'khaki': '#c3b091',
-  'maroon': '#800000', 'olive': '#808000', 'tan': '#d2b48c',
-  'turquoise': '#40e0d0', 'burgundy': '#800020', 'multi': 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-  'assorted': 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-  'mixed': 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-  'print': 'repeating-linear-gradient(45deg, #ccc, #ccc 2px, #fff 2px, #fff 4px)',
-  'ankara': 'repeating-linear-gradient(45deg, #ef4444, #ef4444 2px, #f59e0b 2px, #f59e0b 4px)',
-};
-
-function resolveColor(colorStr, isDark) {
-  if (!colorStr) return isDark ? '#333333' : '#cccccc';
-  const lower = colorStr.toLowerCase().trim();
-  if (lower.startsWith('#') && (lower.length === 4 || lower.length === 7)) return lower;
-  if (colorHexMap[lower]) return colorHexMap[lower];
-  return isDark ? '#444444' : '#aaaaaa'; 
-}
-
 export default function CarList({ cars, selectedCar, onSelect, accent, location, theme }) {
   const isDark = theme === 'dark';
+  const accentText = readableAccent(accent, isDark);
+  const accentFillText = onAccent(accent);
   
   const [activeTab, setActiveTab] = useState('all');
   const [sortOrder, setSortOrder] = useState('none');
@@ -86,12 +65,8 @@ export default function CarList({ cars, selectedCar, onSelect, accent, location,
             <button
               key={tab}
               onClick={() => handleTabChange(tab)}
-              className={`px-5 py-2.5 text-[11px] font-semibold tracking-[0.1em] uppercase transition-all duration-300 rounded-full ${
-                activeTab === tab
-                  ? 'text-black shadow-sm'
-                  : 'hover:opacity-80'
-              }`}
-              style={activeTab === tab ? { backgroundColor: accent } : { color: accent }}
+              className="px-5 py-2.5 text-[11px] font-semibold tracking-[0.1em] uppercase transition-all duration-300 rounded-full hover:opacity-80"
+              style={activeTab === tab ? { backgroundColor: accent, color: accentFillText } : { color: accentText }}
             >
               {tab === 'all' ? 'All Vehicles' : tab === 'rent' ? 'For Rent' : 'For Sale'}
             </button>
@@ -103,7 +78,7 @@ export default function CarList({ cars, selectedCar, onSelect, accent, location,
               type="button"
               onClick={(e) => { e.stopPropagation(); setIsSortOpen(!isSortOpen); }}
               className="px-5 py-2.5 text-[11px] font-semibold tracking-[0.1em] uppercase transition-all duration-300 rounded-full inline-flex items-center gap-2 hover:opacity-80"
-              style={{ color: accent }}
+              style={{ color: accentText }}
             >
               {getSortLabel()}
               <svg 
@@ -167,7 +142,7 @@ export default function CarList({ cars, selectedCar, onSelect, accent, location,
           <button 
             onClick={() => { handleTabChange('all'); }} 
             className="text-xs font-semibold tracking-wide px-5 py-2 rounded-full transition-all duration-300 hover:opacity-80"
-            style={{ backgroundColor: accent + '15', color: accent }}
+            style={{ backgroundColor: accent + '15', color: accentText }}
           >
             View All Vehicles
           </button>
@@ -190,6 +165,10 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   
   const isDark = theme === 'dark';
+  const accentText = readableAccent(accent, isDark);
+  const accentFillText = onAccent(accent);
+  const onWhiteAccent = readableAccent(accent, false, '#ffffff');
+  const lightboxAccent = readableAccent(accent, true);
   const images = car.images || [car.image];
   const isRent = car.type === 'rent';
 
@@ -224,17 +203,15 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
             </div>
           )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
-
           <div className="absolute top-4 left-4">
-            <span className="px-3 py-1.5 bg-white/90 backdrop-blur-md text-[9px] font-bold tracking-[0.15em] uppercase rounded-full shadow-sm" style={{ color: accent }}>
+            <span className="px-3 py-1.5 bg-white/90 backdrop-blur-md text-[9px] font-bold tracking-[0.15em] uppercase rounded-full shadow-sm" style={{ color: onWhiteAccent }}>
               {isRent ? 'Rent' : 'Sale'}
             </span>
           </div>
 
           {active && (
-            <div className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center shadow-sm z-10" style={{ backgroundColor: accent }}>
-              <svg className="w-4 h-4 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <div className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center shadow-sm z-10" style={{ backgroundColor: accent, color: accentFillText }}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
@@ -248,15 +225,15 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
           </h3>
 
           <div className="flex items-center gap-2 mb-4">
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium" style={{ backgroundColor: accent + '08', border: '1px solid ' + accent + '15', color: accent }}>
-              <svg className="w-3.5 h-3.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium" style={{ backgroundColor: accent + '08', border: '1px solid ' + accent + '15', color: accentText }}>
+              <svg className="w-3.5 h-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
               {car.fuel}
             </span>
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium" style={{ backgroundColor: accent + '08', border: '1px solid ' + accent + '15', color: accent }}>
-              <svg className="w-3.5 h-3.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6" /></svg>
+            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium" style={{ backgroundColor: accent + '08', border: '1px solid ' + accent + '15', color: accentText }}>
+              <svg className="w-3.5 h-3.5 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6" /></svg>
               {car.transmission}
             </span>
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium" style={{ backgroundColor: accent + '08', border: '1px solid ' + accent + '15', color: accent }}>
+            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium" style={{ backgroundColor: accent + '08', border: '1px solid ' + accent + '15', color: accentText }}>
               <svg className="w-3.5 h-3.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               {car.mileage}
             </span>
@@ -264,10 +241,10 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
 
           <div className="mt-auto pt-4 flex items-end justify-between" style={{ borderTop: "1px solid " + accent + '15' }}>
             <div>
-              <span className="text-[10px] font-medium uppercase tracking-wider block mb-0.5" style={{ color: accent, opacity: 0.6 }}>
+              <span className="text-[10px] font-medium uppercase tracking-wider block mb-0.5" style={{ color: accentText }}>
                 {isRent ? 'Daily Rate' : 'Price'}
               </span>
-              <span className="text-lg font-bold tracking-tight tabular-nums" style={{ color: accent }}>
+              <span className="text-lg font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
                 {"\u20A6"}{isRent ? car.price.toLocaleString() : (car.price / 1000).toFixed(0) + "k"}
               </span>
             </div>
@@ -277,7 +254,7 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
               className="flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[10px] font-bold tracking-[0.12em] uppercase transition-all duration-300 active:scale-[0.97]"
               style={{
                 backgroundColor: active ? accent : 'transparent',
-                color: active ? '#0a0a0a' : accent,
+                color: active ? accentFillText : accentText,
                 border: active ? '1px solid transparent' : "1px solid " + accent + "40",
               }}
             >
@@ -316,7 +293,7 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
               </button>
 
               <div className="absolute top-4 right-4 sm:top-5 sm:right-5 z-20">
-                <span className="px-3 py-1.5 bg-white/90 text-black text-[9px] font-bold tracking-[0.15em] uppercase rounded-full shadow-lg" style={{ color: accent }}>
+                <span className="px-3 py-1.5 bg-white/90 text-[9px] font-bold tracking-[0.15em] uppercase rounded-full shadow-lg" style={{ color: onWhiteAccent }}>
                   {isRent ? 'Rent' : 'Sale'}
                 </span>
               </div>
@@ -397,7 +374,7 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
                 )}
 
                 <div>
-                  <h4 className="text-[10px] font-bold tracking-[0.2em] uppercase mb-4" style={{ color: accent }}>
+                  <h4 className="text-[10px] font-bold tracking-[0.2em] uppercase mb-4" style={{ color: accentText }}>
                     Specifications
                   </h4>
                   <div className="grid grid-cols-2 gap-3">
@@ -413,7 +390,7 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
                         className="p-4 rounded-xl border flex flex-col justify-center"
                         style={{ backgroundColor: accent + '08', borderColor: accent + '15' }}
                       >
-                        <span className="text-[9px] font-bold tracking-[0.2em] uppercase mb-1.5" style={{ color: accent, opacity: 0.6 }}>
+                        <span className="text-[9px] font-bold tracking-[0.2em] uppercase mb-1.5" style={{ color: accentText }}>
                           {spec.label}
                         </span>
                         <span className={"text-base sm:text-lg font-bold tabular-nums " + (isDark ? 'text-white' : 'text-gray-900')}>
@@ -431,23 +408,21 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
                 className="shrink-0 p-4 sm:p-6 border-t flex items-center justify-between gap-4"
                 style={{ 
                   borderColor: accent + '15',
-                  background: isDark 
-                    ? 'linear-gradient(to top, #09090b 70%, transparent)' 
-                    : 'linear-gradient(to top, #ffffff 70%, transparent)'
+                  backgroundColor: isDark ? '#09090b' : '#ffffff'
                 }}
               >
                 <div className="min-w-0">
-                  <div className="text-[10px] font-semibold tracking-widest uppercase mb-0.5" style={{ color: accent }}>
+                  <div className="text-[10px] font-semibold tracking-widest uppercase mb-0.5" style={{ color: accentText }}>
                     {isRent ? 'Daily Rate' : 'Asking Price'}
                   </div>
-                  <div className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: accent }}>
+                  <div className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
                     {"\u20A6"}{isRent ? car.price.toLocaleString() : (car.price / 1000).toFixed(0) + "k"}
                   </div>
                 </div>
                 <button
                   onClick={() => { onClick(car); setIsOpen(false); }}
-                  className="flex-1 sm:max-w-[240px] py-3.5 rounded-xl text-xs font-bold tracking-[0.12em] uppercase text-black transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
-                  style={{ backgroundColor: accent }}
+                  className="flex-1 sm:max-w-[240px] py-3.5 rounded-xl text-xs font-bold tracking-[0.12em] uppercase transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
+                  style={{ backgroundColor: accent, color: accentFillText }}
                 >
                   {isRent ? 'Proceed to Book' : 'Book Viewing'}
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
@@ -470,7 +445,7 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
               <span className="text-sm font-medium">Back</span>
             </button>
             <div className="flex items-center gap-2 text-white/50 text-xs font-medium tabular-nums">
-              <span style={{ color: accent }}>{currentImgIndex + 1}</span>
+              <span style={{ color: lightboxAccent }}>{currentImgIndex + 1}</span>
               <span>/</span>
               <span>{images.length}</span>
             </div>

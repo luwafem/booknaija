@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { XIcon } from '../Icons';
+import { readableAccent } from './siteUtils';
 
 // ─── HELPER: Optimize Cloudinary image ───
 function getOptimizedUrl(url, width = 800) {
@@ -15,12 +16,20 @@ function getOptimizedUrl(url, width = 800) {
 export default function Gallery({ gallery, accent, location, theme }) {
   const [lightbox, setLightbox] = useState({ isOpen: false, groupIdx: 0, imgIdx: 0 });
   const isDark = theme === 'dark';
-  
-  if (!gallery || gallery.length === 0) return null;
-  
-  const groups = typeof gallery[0] === 'string'
+  const accentText = readableAccent(accent, isDark);
+  const hasGallery = Array.isArray(gallery) && gallery.length > 0;
+  const groups = !hasGallery
+    ? []
+    : typeof gallery[0] === 'string'
     ? [{ group: 'Gallery', images: gallery }]
     : gallery;
+
+  useEffect(() => {
+    document.body.style.overflow = lightbox.isOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [lightbox.isOpen]);
+
+  if (!hasGallery) return null;
 
   function openLightbox(gIdx, iIdx) {
     setLightbox({ isOpen: true, groupIdx: gIdx, imgIdx: iIdx });
@@ -40,32 +49,16 @@ export default function Gallery({ gallery, accent, location, theme }) {
     setLightbox(prev => ({ ...prev, imgIdx: (prev.imgIdx - 1 + len) % len }));
   }
 
-  useEffect(() => {
-    document.body.style.overflow = lightbox.isOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [lightbox.isOpen]);
-
   const allImages = groups.flatMap(g => g.images);
   const globalIdx = groups.slice(0, lightbox.groupIdx).reduce((sum, g) => sum + g.images.length, 0) + lightbox.imgIdx;
 
   return (
     <>
-      <section className="mt-12 lg:mt-16 xl:mt-0" aria-label="Photo gallery">
-        
-        {/* ─── SECTION LABEL ─── */}
-        <div className="flex items-center gap-4 mb-8 md:mb-10">
-          <div className="h-px flex-1" style={{ backgroundColor: accent + '15' }} />
-          <h2 className="text-2xl md:text-3xl font-medium tracking-tight whitespace-nowrap text-black">
-            {groups.length > 1 ? 'Our Work' : 'Gallery'}
-          </h2>
-          <div className="h-px flex-1" style={{ backgroundColor: accent + '15' }} />
-        </div>
-
         <div className="space-y-6 xl:space-y-8">
           {groups.map((g, gIdx) => (
             <div key={gIdx}>
               {groups.length > 1 && (
-                <h3 className="text-[10px] font-bold tracking-[0.2em] uppercase mb-3 xl:mb-4" style={{ color: accent + '80' }}>
+                <h3 className="text-[10px] font-bold tracking-[0.2em] uppercase mb-3 xl:mb-4" style={{ color: accentText }}>
                   {g.group}
                 </h3>
               )}
@@ -114,7 +107,6 @@ export default function Gallery({ gallery, accent, location, theme }) {
             </div>
           ))}
         </div>
-      </section>
 
       {lightbox.isOpen && (
         <Lightbox
@@ -136,6 +128,7 @@ function Lightbox({ images, currentIdx, onClose, onPrev, onNext, accent, alt }) 
   const touchEndX = useRef(null);
   const [controlsVisible, setControlsVisible] = useState(true);
   const timeoutRef = useRef(null);
+  const lightboxAccent = readableAccent(accent, true);
   
   const showControls = () => {
     setControlsVisible(true);
@@ -206,9 +199,9 @@ function Lightbox({ images, currentIdx, onClose, onPrev, onNext, accent, alt }) 
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: accent }} />
-          <span className="text-white/50 text-[11px] font-medium tabular-nums">
-            <span style={{ color: accent }}>{currentIdx + 1}</span> / {images.length}
+          <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: lightboxAccent }} />
+          <span className="text-white/60 text-[11px] font-medium tabular-nums">
+            <span style={{ color: lightboxAccent }}>{currentIdx + 1}</span> / {images.length}
           </span>
         </div>
         <button

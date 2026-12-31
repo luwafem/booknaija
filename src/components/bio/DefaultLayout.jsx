@@ -1,8 +1,7 @@
 // src/components/bio/DefaultLayout.jsx
-// Standard website layout for non-property businesses:
-// sticky top nav, wide hero, search and category bar, then full-width
-// storefront sections (products, services, menu, vehicles), gallery,
-// about/visit, FAQs and a multi-column footer.
+// Storefront website layout for non-property businesses: sticky top nav,
+// wide hero, search and section bar, storefront sections (products, services,
+// menu, vehicles), gallery, about/visit, FAQs and a multi-column footer.
 import SiteHeader from './SiteHeader';
 import HeroSection from './HeroSection';
 import Gallery from './Gallery';
@@ -25,6 +24,7 @@ import {
   formatWhatsAppNumber,
   getInitials,
   onAccent,
+  readableAccent,
 } from './siteUtils';
 
 function SiteSection({
@@ -49,24 +49,17 @@ function SiteSection({
       }
       {...rest}
     >
-      <div className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
+      <div className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
         {children}
       </div>
     </section>
   );
 }
 
-function SectionHeader({ eyebrow, title, subtitle, accent, isDark }) {
+function SectionHeader({ title, accent, isDark }) {
+  const accentText = readableAccent(accent, isDark);
   return (
-    <div className="mb-8 max-w-3xl sm:mb-10">
-      {eyebrow && (
-        <p
-          className="mb-2 text-[11px] font-bold uppercase tracking-[0.22em]"
-          style={{ color: accent }}
-        >
-          {eyebrow}
-        </p>
-      )}
+    <div className="mb-8 sm:mb-10">
       <h2
         className={`text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl ${
           isDark ? 'text-white' : 'text-zinc-900'
@@ -74,20 +67,17 @@ function SectionHeader({ eyebrow, title, subtitle, accent, isDark }) {
       >
         {title}
       </h2>
-      {subtitle && (
-        <p
-          className={`mt-3 text-sm leading-relaxed sm:text-base ${
-            isDark ? 'text-zinc-400' : 'text-zinc-600'
-          }`}
-        >
-          {subtitle}
-        </p>
-      )}
+      <span
+        aria-hidden="true"
+        className="mt-4 block h-1 w-12 rounded-full"
+        style={{ backgroundColor: accentText }}
+      />
     </div>
   );
 }
 
-function LoadMoreButton({ onClick, loading, label, loadingLabel, accent }) {
+function LoadMoreButton({ onClick, loading, label, loadingLabel, accent, isDark }) {
+  const accentText = readableAccent(accent, isDark);
   return (
     <div className="mt-10 flex justify-center">
       <button
@@ -96,8 +86,8 @@ function LoadMoreButton({ onClick, loading, label, loadingLabel, accent }) {
         disabled={loading}
         className="inline-flex items-center justify-center rounded-full px-7 py-3.5 text-[11px] font-bold uppercase tracking-[0.14em] transition-all duration-300 hover:brightness-110 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
         style={{
-          border: `1px solid ${accent}40`,
-          color: accent,
+          border: `1px solid ${isDark ? 'rgba(255,255,255,0.16)' : 'rgba(24,24,27,0.14)'}`,
+          color: accentText,
           backgroundColor: accent + '0a',
         }}
       >
@@ -158,6 +148,10 @@ export default function DefaultLayout({
   // rules are enforced server-side by the serve API at request time.
   const adsEnabled = biz.adsEnabled !== false;
 
+  const accentText = readableAccent(accent, isDark);
+  const line = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(24,24,27,0.09)';
+  const strongLine = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(24,24,27,0.14)';
+
   const waNumber = formatWhatsAppNumber(biz.whatsapp || biz.phone);
   const hasGallery = Array.isArray(biz.gallery) && biz.gallery.length > 0;
   const hasMap = Boolean(biz.location || (biz.lat && biz.lng));
@@ -211,6 +205,19 @@ export default function DefaultLayout({
     .filter(Boolean)
     .slice(0, 5);
 
+  // Alternate plain and accent-tinted bands only across sections that actually
+  // render, so two tinted or two plain sections never sit against each other.
+  const sectionOrder = [
+    showProducts && 'products',
+    showServices && 'services',
+    showFood && 'menu',
+    showCars && 'vehicles',
+    hasGallery && 'gallery',
+    hasAbout && 'about',
+    faqs.length > 0 && 'faq',
+  ].filter(Boolean);
+  const tintSection = (id) => sectionOrder.indexOf(id) % 2 === 0;
+
   const scrollToSection = (id) => {
     if (typeof document === 'undefined') return;
     const el = document.getElementById(id);
@@ -235,10 +242,98 @@ export default function DefaultLayout({
   const bodyText = isDark ? 'text-zinc-300' : 'text-zinc-600';
   const mutedText = isDark ? 'text-zinc-400' : 'text-zinc-500';
   const cardBg = isDark ? 'rgba(255,255,255,0.03)' : '#ffffff';
+  const searchIconColor = searchQuery
+    ? accentText
+    : isDark
+    ? '#a1a1aa'
+    : '#71717a';
   const hasAnyCommerce = Boolean(showProducts || showServices || showFood || showCars);
   const socials = biz.socials || {};
   const logo = biz.logo || biz.avatar;
   const initials = getInitials(biz.name) || 'F9';
+  const footerAccentText = readableAccent(accent, isDark, isDark ? '#111114' : '#fafafa');
+
+  const visitCard = hasVisit ? (
+    <div id="location-map" className="scroll-mt-28">
+      <div
+        className="overflow-hidden rounded-3xl"
+        style={{ backgroundColor: cardBg, border: `1px solid ${line}` }}
+      >
+        {hasMap && (
+          <iframe
+            title={`${biz.name} location on Google Maps`}
+            src={buildMapEmbedUrl(biz)}
+            className="h-56 w-full border-0 sm:h-64"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        )}
+        <div className="space-y-5 p-6">
+          {biz.location && (
+            <div className="flex items-start gap-3">
+              <span
+                className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: accent + '14', color: accentText }}
+              >
+                <MapPinIcon className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p
+                  className="text-[10px] font-bold uppercase tracking-[0.16em]"
+                  style={{ color: accentText }}
+                >
+                  Location
+                </p>
+                <p className={`mt-0.5 text-sm leading-relaxed ${headingText}`}>
+                  {biz.location}
+                </p>
+              </div>
+            </div>
+          )}
+          {biz.hours && (
+            <div className="flex items-start gap-3">
+              <span
+                className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: accent + '14', color: accentText }}
+              >
+                <ClockIcon className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p
+                  className="text-[10px] font-bold uppercase tracking-[0.16em]"
+                  style={{ color: accentText }}
+                >
+                  Opening hours
+                </p>
+                <p className={`mt-0.5 text-sm leading-relaxed ${headingText}`}>
+                  <time itemProp="openingHours">{biz.hours}</time>
+                </p>
+              </div>
+            </div>
+          )}
+          {hasMap && (
+            <a
+              href={buildMapLink(biz)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-[11px] font-bold uppercase tracking-[0.12em] transition-all duration-300 hover:brightness-110 active:scale-[0.98] sm:w-auto"
+              style={{
+                backgroundColor: accent + '12',
+                color: isDark ? '#ffffff' : '#18181b',
+                border: `1px solid ${strongLine}`,
+              }}
+            >
+              Open in Google Maps
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M9 7h8v8" />
+              </svg>
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <>
@@ -276,11 +371,27 @@ export default function DefaultLayout({
             showTrust={hasAnyCommerce}
           />
 
-          {/* Search and category bar */}
+          {/* Banner ad (one container per page). It sits directly under the
+              hero so it never separates the search bar from shop results.
+              The wrapper collapses completely when the slot renders nothing. */}
+          <div className="mx-auto w-full max-w-7xl px-5 pt-7 pb-5 empty:hidden sm:px-8 lg:px-12 lg:pt-9 lg:pb-7">
+            <AdContainer
+              slug={biz.slug || slug}
+              page="profile"
+              placement="banner"
+              accent={accent}
+              enabled={adsEnabled}
+              slot={AD_SLOT_TOP}
+              format="horizontal"
+              maxWidth="100%"
+            />
+          </div>
+
+          {/* Search and section bar */}
           <section
             aria-label="Search and browse"
             className={`border-y ${isDark ? 'bg-zinc-900/60' : 'bg-zinc-50'}`}
-            style={{ borderColor: accent + '1a' }}
+            style={{ borderColor: line }}
           >
             <div className="mx-auto w-full max-w-7xl px-5 py-5 sm:px-8 lg:px-12">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -299,7 +410,7 @@ export default function DefaultLayout({
                   >
                     <svg
                       className="h-4 w-4"
-                      style={{ color: searchQuery ? accent : accent + '66' }}
+                      style={{ color: searchIconColor }}
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -321,7 +432,7 @@ export default function DefaultLayout({
                     className="w-full rounded-full border py-3 pl-11 pr-11 text-sm transition-all duration-300 focus:outline-none focus-visible:ring-2"
                     style={{
                       backgroundColor: cardBg,
-                      borderColor: searchQuery ? accent : accent + '26',
+                      borderColor: searchQuery ? accentText : strongLine,
                       color: isDark ? '#ffffff' : '#0a0a0a',
                       '--tw-ring-color': accent + '40',
                     }}
@@ -331,7 +442,7 @@ export default function DefaultLayout({
                       type="button"
                       onClick={clearSearch}
                       className="absolute inset-y-0 right-0 flex items-center pr-4 transition-opacity hover:opacity-70"
-                      style={{ color: accent }}
+                      style={{ color: accentText }}
                       aria-label="Clear search"
                     >
                       <svg
@@ -357,7 +468,7 @@ export default function DefaultLayout({
                         className="rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] transition-all duration-300 hover:brightness-95 active:scale-[0.98]"
                         style={{
                           backgroundColor: cardBg,
-                          border: `1px solid ${accent}26`,
+                          border: `1px solid ${strongLine}`,
                           color: isDark ? '#e4e4e7' : '#3f3f46',
                         }}
                       >
@@ -376,7 +487,7 @@ export default function DefaultLayout({
                 >
                   <p
                     className="text-[11px] font-bold uppercase tracking-[0.14em]"
-                    style={{ color: accent }}
+                    style={{ color: accentText }}
                   >
                     Showing results for &ldquo;{searchQuery}&rdquo;
                   </p>
@@ -384,7 +495,7 @@ export default function DefaultLayout({
                     type="button"
                     onClick={clearSearch}
                     className="text-xs font-semibold transition-opacity hover:opacity-70"
-                    style={{ color: accent }}
+                    style={{ color: accentText }}
                   >
                     Clear search
                   </button>
@@ -392,21 +503,6 @@ export default function DefaultLayout({
               )}
             </div>
           </section>
-
-          {/* Banner ad (one container; local pool or AdSense fallback). The
-              wrapper collapses completely when the ad slot returns nothing. */}
-          <div className="mx-auto w-full max-w-7xl px-5 pt-8 empty:hidden sm:px-8 lg:px-12 lg:pt-10">
-            <AdContainer
-              slug={biz.slug || slug}
-              page="profile"
-              placement="banner"
-              accent={accent}
-              enabled={adsEnabled}
-              slot={AD_SLOT_TOP}
-              format="horizontal"
-              maxWidth="100%"
-            />
-          </div>
 
           {/* Empty search state */}
           {isSearchActive && !hasAnyCommerce && (
@@ -416,11 +512,11 @@ export default function DefaultLayout({
             >
               <div
                 className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full"
-                style={{ backgroundColor: accent + '0d', boxShadow: `0 0 0 1px ${accent}26` }}
+                style={{ backgroundColor: accent + '0d', boxShadow: `0 0 0 1px ${line}` }}
               >
                 <svg
                   className="h-6 w-6"
-                  style={{ color: accent }}
+                  style={{ color: accentText }}
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -455,7 +551,7 @@ export default function DefaultLayout({
             <SiteSection
               id="products"
               label={showServices ? 'Products' : 'Shop'}
-              tinted
+              tinted={tintSection('products')}
               isDark={isDark}
               accent={accent}
               itemScope
@@ -464,9 +560,7 @@ export default function DefaultLayout({
               <meta itemProp="name" content={`${biz.name} Products`} />
               <meta itemProp="numberOfItems" content={displayProducts.length} />
               <SectionHeader
-                eyebrow={showServices ? 'Shop' : 'Storefront'}
                 title={showServices ? 'Products' : 'Shop'}
-                subtitle={`Browse and buy directly from ${biz.name} with secure Paystack checkout.`}
                 accent={accent}
                 isDark={isDark}
               />
@@ -486,6 +580,7 @@ export default function DefaultLayout({
                   label="Load more products"
                   loadingLabel="Loading products..."
                   accent={accent}
+                  isDark={isDark}
                 />
               )}
             </SiteSection>
@@ -496,6 +591,7 @@ export default function DefaultLayout({
             <SiteSection
               id="services"
               label="Services"
+              tinted={tintSection('services')}
               isDark={isDark}
               accent={accent}
               itemScope
@@ -503,13 +599,7 @@ export default function DefaultLayout({
             >
               <meta itemProp="name" content={`${biz.name} Services`} />
               <meta itemProp="numberOfItems" content={displayServices.length} />
-              <SectionHeader
-                eyebrow="Book online"
-                title="Services"
-                subtitle={`Choose a service from ${biz.name} and book it online in a few taps.`}
-                accent={accent}
-                isDark={isDark}
-              />
+              <SectionHeader title="Services" accent={accent} isDark={isDark} />
               <ServiceList
                 services={displayServices}
                 selectedId={activeService}
@@ -525,6 +615,7 @@ export default function DefaultLayout({
                   label="Load more services"
                   loadingLabel="Loading services..."
                   accent={accent}
+                  isDark={isDark}
                 />
               )}
             </SiteSection>
@@ -535,7 +626,7 @@ export default function DefaultLayout({
             <SiteSection
               id="menu"
               label="Menu"
-              tinted
+              tinted={tintSection('menu')}
               isDark={isDark}
               accent={accent}
               itemScope
@@ -543,13 +634,7 @@ export default function DefaultLayout({
             >
               <meta itemProp="name" content={`${biz.name} Menu`} />
               <meta itemProp="numberOfItems" content={displayFood.length} />
-              <SectionHeader
-                eyebrow="Order online"
-                title="Menu"
-                subtitle="Pick your favourites, customise them, and check out securely."
-                accent={accent}
-                isDark={isDark}
-              />
+              <SectionHeader title="Menu" accent={accent} isDark={isDark} />
               <FoodList
                 food={displayFood}
                 selectedFood={activeFood}
@@ -566,6 +651,7 @@ export default function DefaultLayout({
                   label="Load more menu items"
                   loadingLabel="Loading menu..."
                   accent={accent}
+                  isDark={isDark}
                 />
               )}
             </SiteSection>
@@ -576,6 +662,7 @@ export default function DefaultLayout({
             <SiteSection
               id="vehicles"
               label="Vehicles"
+              tinted={tintSection('vehicles')}
               isDark={isDark}
               accent={accent}
               itemScope
@@ -583,13 +670,7 @@ export default function DefaultLayout({
             >
               <meta itemProp="name" content={`${biz.name} Vehicles`} />
               <meta itemProp="numberOfItems" content={displayCars.length} />
-              <SectionHeader
-                eyebrow="Rent or buy"
-                title="Vehicles"
-                subtitle={`Browse vehicles available from ${biz.name}.`}
-                accent={accent}
-                isDark={isDark}
-              />
+              <SectionHeader title="Vehicles" accent={accent} isDark={isDark} />
               <CarList
                 cars={displayCars}
                 selectedCar={activeCar ? (biz.cars || []).find((c) => c.id === activeCar) : null}
@@ -605,6 +686,7 @@ export default function DefaultLayout({
                   label="Load more vehicles"
                   loadingLabel="Loading vehicles..."
                   accent={accent}
+                  isDark={isDark}
                 />
               )}
             </SiteSection>
@@ -615,19 +697,14 @@ export default function DefaultLayout({
             <SiteSection
               id="gallery"
               label="Photo gallery"
+              tinted={tintSection('gallery')}
               isDark={isDark}
               accent={accent}
               itemScope
               itemType="https://schema.org/ImageGallery"
             >
               <meta itemProp="name" content={`${biz.name} Gallery`} />
-              <SectionHeader
-                eyebrow="Gallery"
-                title={`Inside ${biz.name}`}
-                subtitle="A closer look at the products, space, and work."
-                accent={accent}
-                isDark={isDark}
-              />
+              <SectionHeader title="Gallery" accent={accent} isDark={isDark} />
               <Gallery
                 gallery={biz.gallery}
                 accent={accent}
@@ -639,102 +716,27 @@ export default function DefaultLayout({
 
           {/* ABOUT + VISIT */}
           {hasAbout && (
-            <SiteSection id="about" label={`About ${biz.name}`} tinted isDark={isDark} accent={accent}>
-              <div className={`grid gap-10 ${hasVisit ? 'lg:grid-cols-12 lg:gap-12' : ''}`}>
-                <div className={hasVisit ? 'lg:col-span-7' : 'max-w-3xl'}>
-                  <SectionHeader
-                    eyebrow="About"
-                    title={`About ${biz.name}`}
-                    accent={accent}
-                    isDark={isDark}
-                  />
-                  {biz.bio && (
+            <SiteSection id="about" label={`About ${biz.name}`} tinted={tintSection('about')} isDark={isDark} accent={accent}>
+              {biz.bio ? (
+                <div className={`grid gap-10 ${hasVisit ? 'lg:grid-cols-12 lg:gap-12' : ''}`}>
+                  <div className={hasVisit ? 'lg:col-span-7' : 'max-w-3xl'}>
+                    <SectionHeader title={`About ${biz.name}`} accent={accent} isDark={isDark} />
                     <p className={`whitespace-pre-line text-[15px] leading-[1.9] sm:text-base ${bodyText}`}>
                       {biz.bio}
                     </p>
-                  )}
-                </div>
-
-                {hasVisit && (
-                  <div id="location-map" className="scroll-mt-28 lg:col-span-5">
-                    <div
-                      className="overflow-hidden rounded-3xl"
-                      style={{ backgroundColor: cardBg, border: `1px solid ${accent}26` }}
-                    >
-                      {hasMap && (
-                        <iframe
-                          title={`${biz.name} location on Google Maps`}
-                          src={buildMapEmbedUrl(biz)}
-                          className="h-56 w-full border-0 sm:h-64"
-                          loading="lazy"
-                          referrerPolicy="no-referrer-when-downgrade"
-                          allowFullScreen
-                        />
-                      )}
-                      <div className="space-y-4 p-6">
-                        {biz.location && (
-                          <div className="flex items-start gap-3">
-                            <span
-                              className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
-                              style={{ backgroundColor: accent + '14', color: accent }}
-                            >
-                              <MapPinIcon className="h-4 w-4" />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: accent }}>
-                                Location
-                              </p>
-                              <p className={`mt-0.5 text-sm leading-relaxed ${headingText}`}>
-                                {biz.location}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                        {biz.hours && (
-                          <div className="flex items-start gap-3">
-                            <span
-                              className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
-                              style={{ backgroundColor: accent + '14', color: accent }}
-                            >
-                              <ClockIcon className="h-4 w-4" />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: accent }}>
-                                Opening hours
-                              </p>
-                              <p className={`mt-0.5 text-sm leading-relaxed ${headingText}`}>
-                                <time itemProp="openingHours">{biz.hours}</time>
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                        {hasMap && (
-                          <a
-                            href={buildMapLink(biz)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-[11px] font-bold uppercase tracking-[0.12em] transition-all duration-300 hover:brightness-110 active:scale-[0.98] sm:w-auto"
-                            style={{ backgroundColor: accent + '14', color: isDark ? '#ffffff' : '#18181b', border: `1px solid ${accent}30` }}
-                          >
-                            Open in Google Maps
-                            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M9 7h8v8" />
-                            </svg>
-                          </a>
-                        )}
-                      </div>
-                    </div>
                   </div>
-                )}
-              </div>
+                  {hasVisit && <div className="lg:col-span-5">{visitCard}</div>}
+                </div>
+              ) : (
+                <div className="max-w-2xl">{visitCard}</div>
+              )}
             </SiteSection>
           )}
 
           {/* FAQ */}
           {faqs.length > 0 && (
-            <SiteSection id="faq" label="Frequently Asked Questions" isDark={isDark} accent={accent}>
+            <SiteSection id="faq" label="Frequently Asked Questions" tinted={tintSection('faq')} isDark={isDark} accent={accent}>
               <SectionHeader
-                eyebrow="Good to know"
                 title="Frequently asked questions"
                 accent={accent}
                 isDark={isDark}
@@ -744,7 +746,7 @@ export default function DefaultLayout({
                   <details
                     key={index}
                     className="group rounded-2xl transition-colors"
-                    style={{ backgroundColor: cardBg, border: `1px solid ${accent}26` }}
+                    style={{ backgroundColor: cardBg, border: `1px solid ${line}` }}
                   >
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 sm:px-6 sm:py-5 [&::-webkit-details-marker]:hidden">
                       <span className={`text-sm font-semibold leading-snug sm:text-base ${headingText}`}>
@@ -752,7 +754,7 @@ export default function DefaultLayout({
                       </span>
                       <span
                         className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-open:rotate-45"
-                        style={{ backgroundColor: accent + '14', color: accent }}
+                        style={{ backgroundColor: accent + '14', color: accentText }}
                         aria-hidden="true"
                       >
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
@@ -773,19 +775,19 @@ export default function DefaultLayout({
         {/* FOOTER */}
         <footer
           className={`border-t ${isDark ? 'bg-zinc-900/50' : 'bg-zinc-50'}`}
-          style={{ borderColor: accent + '1a' }}
+          style={{ borderColor: line }}
         >
           <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
-            <div className="grid gap-10 md:grid-cols-12">
+            <div className={`grid gap-10 ${sections.length > 0 ? 'md:grid-cols-12' : 'md:grid-cols-2'}`}>
               {/* Brand */}
-              <div className="md:col-span-5">
+              <div className={sections.length > 0 ? 'md:col-span-5' : ''}>
                 <div className="flex items-center gap-3">
                   <span
                     className="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl text-sm font-bold"
                     style={{
                       backgroundColor: accent + '14',
-                      border: `1px solid ${accent}30`,
-                      color: accent,
+                      border: `1px solid ${strongLine}`,
+                      color: accentText,
                     }}
                   >
                     {logo ? (
@@ -807,7 +809,7 @@ export default function DefaultLayout({
                     {biz.tagline && (
                       <p
                         className="truncate text-[10px] font-bold uppercase tracking-[0.16em]"
-                        style={{ color: accent }}
+                        style={{ color: accentText }}
                       >
                         {biz.tagline}
                       </p>
@@ -827,7 +829,7 @@ export default function DefaultLayout({
                         target="_blank"
                         rel="noreferrer"
                         className="flex h-10 w-10 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-                        style={{ backgroundColor: cardBg, border: `1px solid ${accent}26`, color: accent }}
+                        style={{ backgroundColor: cardBg, border: `1px solid ${strongLine}`, color: accentText }}
                         aria-label={`Follow ${biz.name} on Instagram`}
                       >
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -843,7 +845,7 @@ export default function DefaultLayout({
                         target="_blank"
                         rel="noreferrer"
                         className="flex h-10 w-10 items-center justify-center rounded-full transition-opacity hover:opacity-80"
-                        style={{ backgroundColor: cardBg, border: `1px solid ${accent}26`, color: accent }}
+                        style={{ backgroundColor: cardBg, border: `1px solid ${strongLine}`, color: accentText }}
                         aria-label={`Follow ${biz.name} on TikTok`}
                       >
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
@@ -855,14 +857,14 @@ export default function DefaultLayout({
                 )}
               </div>
 
-              {/* Explore */}
+              {/* On this page */}
               {sections.length > 0 && (
                 <div className="md:col-span-3">
                   <p
                     className="text-[10px] font-bold uppercase tracking-[0.2em]"
-                    style={{ color: accent }}
+                    style={{ color: footerAccentText }}
                   >
-                    Explore
+                    On this page
                   </p>
                   <ul className="mt-4 space-y-2.5">
                     {sections.map((section) => (
@@ -881,17 +883,17 @@ export default function DefaultLayout({
               )}
 
               {/* Contact */}
-              <div className="md:col-span-4">
+              <div className={sections.length > 0 ? 'md:col-span-4' : ''}>
                 <p
                   className="text-[10px] font-bold uppercase tracking-[0.2em]"
-                  style={{ color: accent }}
+                  style={{ color: footerAccentText }}
                 >
                   Contact
                 </p>
                 <ul className="mt-4 space-y-3">
                   {biz.location && (
                     <li className={`flex items-start gap-2.5 text-sm leading-relaxed ${bodyText}`}>
-                      <span className="mt-0.5 flex flex-shrink-0" style={{ color: accent }}>
+                      <span className="mt-0.5 flex flex-shrink-0" style={{ color: footerAccentText }}>
                         <MapPinIcon className="h-4 w-4" />
                       </span>
                       <span>{biz.location}</span>
@@ -899,7 +901,7 @@ export default function DefaultLayout({
                   )}
                   {biz.hours && (
                     <li className={`flex items-start gap-2.5 text-sm leading-relaxed ${bodyText}`}>
-                      <span className="mt-0.5 flex flex-shrink-0" style={{ color: accent }}>
+                      <span className="mt-0.5 flex flex-shrink-0" style={{ color: footerAccentText }}>
                         <ClockIcon className="h-4 w-4" />
                       </span>
                       <span>{biz.hours}</span>
@@ -924,9 +926,9 @@ export default function DefaultLayout({
                       <a
                         href={`tel:${biz.phone}`}
                         className="inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-[11px] font-bold uppercase tracking-[0.12em] transition-opacity hover:opacity-70"
-                        style={{ border: `1px solid ${accent}40`, color: isDark ? '#ffffff' : '#18181b' }}
+                        style={{ border: `1px solid ${strongLine}`, color: isDark ? '#ffffff' : '#18181b' }}
                       >
-                        <span className="flex" style={{ color: accent }}>
+                        <span className="flex" style={{ color: footerAccentText }}>
                           <PhoneIcon className="h-4 w-4" />
                         </span>
                         Call
@@ -939,7 +941,7 @@ export default function DefaultLayout({
 
             <div
               className="mt-12 flex flex-col items-center gap-5 border-t pt-8 text-center"
-              style={{ borderColor: accent + '1a' }}
+              style={{ borderColor: line }}
             >
               <Five9Attribution accent={accent} dark={isDark} />
               <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.15em]">

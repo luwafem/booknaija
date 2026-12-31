@@ -297,7 +297,7 @@ export default function AffiliateSignup() {
         <nav className="bg-white sticky top-0 z-50 border-b border-zinc-200 w-full absolute left-0">
           <div className="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center">
             <Link to="/" className="flex items-center flex-shrink-0">
-              <img src="/fav-removebg.png" alt="Five9 Logo" className="h-9 w-auto object-contain" />
+              <img src="/five9-logo.svg" alt="Five9 Logo" className="h-9 w-auto object-contain" />
             </Link>
             <Link to="/" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
               Back to Home
@@ -357,7 +357,7 @@ export default function AffiliateSignup() {
       <nav className="bg-white border-b border-zinc-200 shrink-0">
         <div className="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center">
           <Link to="/" className="flex items-center gap-2">
-            <img src="/fav-removebg.png" alt="Logo" className="h-9 w-auto object-contain" />
+            <img src="/five9-logo.svg" alt="Logo" className="h-9 w-auto object-contain" />
           </Link>
           <Link to="/" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors flex items-center gap-1">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

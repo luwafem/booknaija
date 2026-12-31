@@ -211,7 +211,7 @@ export default function AffiliateDashboard() {
       <nav className="bg-white border-b border-zinc-200 px-6 py-3 sticky top-0 z-50 shrink-0">
         <div className="max-w-5xl mx-auto flex justify-between items-center">
           <Link to="/" className="flex items-center gap-2">
-            <img src="/fav-removebg.png" alt="Logo" className="h-9 w-auto object-contain" />
+            <img src="/five9-logo.svg" alt="Logo" className="h-9 w-auto object-contain" />
             <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider hidden sm:inline">Affiliate Portal</span>
           </Link>
           <div className="flex items-center gap-2">

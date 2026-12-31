@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { onAccent, readableAccent } from './siteUtils';
 
 export default function FoodList({ food, selectedFood, foodVariants, onSelect, accent, location, theme }) {
   return (
@@ -22,6 +23,8 @@ export default function FoodList({ food, selectedFood, foodVariants, onSelect, a
 function FoodCard({ item, active, accent, existingVariant, onAdd, location, theme }) {
   const [isOpen, setIsOpen] = useState(false);
   const isDark = theme === 'dark';
+  const accentText = readableAccent(accent, isDark);
+  const accentFillText = onAccent(accent);
   
   const [tempQuantity, setTempQuantity] = useState(existingVariant?.quantity || 1);
   const [tempAddons, setTempAddons] = useState(existingVariant?.addons || {});
@@ -87,18 +90,16 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
             decoding="async"
             style={{ imageRendering: 'auto' }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent pointer-events-none" />
-
           {active && (
-            <div className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center shadow-sm z-10" style={{ backgroundColor: accent }}>
-              <svg className="w-4 h-4 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <div className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center shadow-sm z-10" style={{ backgroundColor: accent, color: accentFillText }}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
           )}
 
           {existingVariant && !active && (
-            <div className="absolute top-4 right-4 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-sm backdrop-blur-md border" style={{ backgroundColor: accent + '90', color: '#0a0a0a', borderColor: accent }}>
+            <div className="absolute top-4 right-4 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-sm border" style={{ backgroundColor: accent, color: accentFillText, borderColor: accent }}>
               {existingVariant.quantity}x
             </div>
           )}
@@ -117,7 +118,7 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
           )}
 
           <div className="mt-auto pt-4 flex items-end justify-between" style={{ borderTop: "1px solid " + accent + '15' }}>
-            <span className="text-lg font-bold tracking-tight tabular-nums" style={{ color: accent }}>
+            <span className="text-lg font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
               {"\u20A6"}{item.price.toLocaleString()}
             </span>
 
@@ -126,7 +127,7 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
               className="flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[10px] font-bold tracking-[0.12em] uppercase transition-all duration-300 active:scale-[0.97]"
               style={{
                 backgroundColor: active ? accent : 'transparent',
-                color: active ? '#0a0a0a' : accent,
+                color: active ? accentFillText : accentText,
                 border: active ? '1px solid transparent' : "1px solid " + accent + "40",
               }}
             >
@@ -193,20 +194,20 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
                 </div>
 
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg self-start" style={{ backgroundColor: accent + '08' }}>
-                  <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: accent, opacity: 0.6 }}>Starts at</span>
-                  <span className="text-base font-bold tabular-nums" style={{ color: accent }}>{"\u20A6"}{item.price.toLocaleString()}</span>
+                  <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: accentText }}>Starts at</span>
+                  <span className="text-base font-bold tabular-nums" style={{ color: accentText }}>{"\u20A6"}{item.price.toLocaleString()}</span>
                 </div>
 
                 {/* Addon Groups */}
                 {item.addons && item.addons.map((group) => (
                   <div key={group.id} className="pt-2">
                     <div className="flex items-center gap-2 mb-3 pb-2" style={{ borderBottom: "1px solid " + accent + '15' }}>
-                      <p className="text-xs font-bold tracking-[0.15em] uppercase" style={{ color: accent }}>
+                      <p className="text-xs font-bold tracking-[0.15em] uppercase" style={{ color: accentText }}>
                         {group.label}
                       </p>
                       <span className="text-[10px] px-1.5 py-0.5 rounded tracking-wide font-medium" style={{ 
                         backgroundColor: group.type === 'single' ? (accent + '15') : accent + '08',
-                        color: group.type === 'single' ? accent : (isDark ? '#71717a' : '#a1a1aa')
+                        color: group.type === 'single' ? accentText : (isDark ? '#a1a1aa' : '#71717a')
                       }}>
                         {group.type === 'single' ? 'Required' : 'Optional'}
                       </span>
@@ -238,18 +239,18 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
                                 }}
                               >
                                 {isSelected && (
-                                  <svg className="w-3 h-3 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                  <svg className="w-3 h-3" style={{ color: accentFillText }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                                 )}
                               </div>
                               <span 
                                 className="text-sm font-medium" 
-                                style={{ color: isSelected ? (isDark ? '#ffffff' : '#111827') : accent }}
+                                style={{ color: isSelected ? (isDark ? '#ffffff' : '#111827') : accentText }}
                               >
                                 {opt.name}
                               </span>
                             </div>
                             {opt.price > 0 && (
-                              <span className={"text-sm tabular-nums " + (isSelected ? 'font-semibold' : '')} style={{ color: isSelected ? accent : (isDark ? '#71717a' : '#9ca3af') }}>
+                              <span className={"text-sm tabular-nums " + (isSelected ? 'font-semibold' : '')} style={{ color: isSelected ? accentText : (isDark ? '#a1a1aa' : '#71717a') }}>
                                 +{"\u20A6"}{opt.price.toLocaleString()}
                               </span>
                             )}
@@ -268,9 +269,7 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
                 className="shrink-0 p-4 sm:p-6 border-t flex flex-col gap-4"
                 style={{ 
                   borderColor: accent + '15',
-                  background: isDark 
-                    ? 'linear-gradient(to top, #09090b 70%, transparent)' 
-                    : 'linear-gradient(to top, #ffffff 70%, transparent)'
+                  backgroundColor: isDark ? '#09090b' : '#ffffff'
                 }}
               >
                 <div className="flex items-center justify-between">
@@ -278,7 +277,7 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
                     <button 
                       onClick={() => setTempQuantity(Math.max(1, tempQuantity - 1))} 
                       className="w-8 h-8 flex items-center justify-center transition-colors rounded-lg"
-                      style={{ color: accent }}
+                      style={{ color: accentText }}
                     >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" /></svg>
                     </button>
@@ -286,15 +285,15 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
                     <button 
                       onClick={() => setTempQuantity(tempQuantity + 1)} 
                       className="w-8 h-8 flex items-center justify-center transition-colors rounded-lg"
-                      style={{ color: accent }}
+                      style={{ color: accentText }}
                     >
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
                     </button>
                   </div>
 
                   <div className="text-right">
-                    <div className="text-[10px] font-semibold tracking-widest uppercase mb-0.5" style={{ color: accent }}>Total</div>
-                    <div className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: accent }}>
+                    <div className="text-[10px] font-semibold tracking-widest uppercase mb-0.5" style={{ color: accentText }}>Total</div>
+                    <div className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
                       {"\u20A6"}{calculatePrice().toLocaleString()}
                     </div>
                   </div>
@@ -302,8 +301,8 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
 
                 <button
                   onClick={handleSubmit}
-                  className="w-full py-3.5 sm:py-4 rounded-xl text-xs font-bold tracking-[0.12em] uppercase text-black transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
-                  style={{ backgroundColor: accent }}
+                  className="w-full py-3.5 sm:py-4 rounded-xl text-xs font-bold tracking-[0.12em] uppercase transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
+                  style={{ backgroundColor: accent, color: accentFillText }}
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
                   Add to Order

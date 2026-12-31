@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAdSlot } from '../../hooks/useAdSlot';
 import GoogleAd from './GoogleAd';
+import { onAccent, readableAccent } from '../bio/siteUtils';
 
 function tokenFromUrl(url) {
   try {
@@ -53,6 +54,9 @@ const HOUSE_BTN_TEXT = '#09090b'; // near-black
 export function LocalAdCreative({ ad, accent = '#c8a97e', compact = false, innerRef }) {
   const isHouse = !!ad.is_house;
   const href = ad.click_url || '#';
+  // The creative sits on a white card on every layout, so measure against white.
+  const labelColor = isHouse ? HOUSE_LABEL_COLOR : readableAccent(accent, false, '#ffffff');
+  const ctaColor = isHouse ? HOUSE_BTN_TEXT : onAccent(accent);
   return (
     <div
       ref={innerRef}
@@ -73,7 +77,7 @@ export function LocalAdCreative({ ad, accent = '#c8a97e', compact = false, inner
       <div className={compact ? 'flex-1 min-w-0 flex items-center gap-3' : 'flex-1 p-4 sm:p-5 flex flex-col justify-center min-w-0'}>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
-            <span className="text-[9px] font-bold uppercase tracking-[0.15em]" style={{ color: isHouse ? HOUSE_LABEL_COLOR : accent }}>
+            <span className="text-[9px] font-bold uppercase tracking-[0.15em]" style={{ color: labelColor }}>
               {ad.label || (isHouse ? 'From Five9' : 'Sponsored')}
             </span>
             {isHouse && (
@@ -98,7 +102,7 @@ export function LocalAdCreative({ ad, accent = '#c8a97e', compact = false, inner
           }`}
           style={{
             backgroundColor: isHouse ? HOUSE_BTN_BG : accent,
-            color: isHouse ? HOUSE_BTN_TEXT : '#ffffff',
+            color: ctaColor,
           }}
         >
           {ad.cta_text || 'Learn More'}
@@ -260,7 +264,7 @@ export default function AdContainer({
           className="rounded-2xl p-5 sm:p-6 lg:p-8 flex flex-col items-center mx-auto"
           style={{ backgroundColor: accent + '08', borderColor: accent + '15', borderWidth: '1px', maxWidth }}
         >
-          <span className="text-[10px] uppercase tracking-[0.25em] mb-4 font-semibold text-center block" style={{ color: accent }}>
+          <span className="mb-4 inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-zinc-600">
             {label}
           </span>
           <GoogleAd slot={slot} className="w-full" format={format} />
@@ -277,16 +281,14 @@ export default function AdContainer({
       data-ad-container={placement}
     >
       <div className="mx-auto" style={compact ? undefined : { maxWidth }}>
-        {!compact && (
-          <div className="flex items-center justify-between mb-2 px-1">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-zinc-400" style={{ color: accent }}>
-              {activeAd.is_house ? 'From Five9' : 'Sponsored'}
-            </span>
-            {pool.length > 1 && (
-              <span className="text-[9px] font-medium text-zinc-400 tabular-nums" aria-live="off">
+        {!compact && pool.length > 1 && (
+          <div className="mb-2 flex justify-end px-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
+              Sponsored
+              <span className="tabular-nums text-zinc-500" aria-live="off">
                 {Math.min(index, pool.length - 1) + 1} / {pool.length}
               </span>
-            )}
+            </span>
           </div>
         )}
         <LocalAdCreative key={activeAd.key} ad={activeAd} accent={accent} compact={compact} innerRef={creativeRef} />

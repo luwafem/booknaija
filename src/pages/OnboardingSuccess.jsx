@@ -45,8 +45,8 @@ export default function OnboardingSuccess() {
         <div className="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center">
           <Link to="/" className="flex items-center flex-shrink-0">
             <img 
-              src="/fav-removebg.png" 
-              alt="BookNaija Logo" 
+              src="/five9-logo.svg" 
+              alt="Five9 Logo" 
               className="h-9 w-auto object-contain" 
             />
           </Link>
@@ -183,7 +183,7 @@ export default function OnboardingSuccess() {
           <div className="flex flex-col md:flex-row justify-between items-start gap-8 mb-10">
             <div>
               <Link to="/" className="flex items-center">
-                <img src="/fav-removebg.png" alt="BookNaija Logo" className="h-10 w-auto object-contain" />
+                <img src="/five9-logo.svg" alt="Five9 Logo" className="h-10 w-auto object-contain" />
               </Link>
             </div>
             

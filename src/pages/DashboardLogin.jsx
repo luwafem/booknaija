@@ -234,7 +234,7 @@ export default function DashboardLogin() {
       <nav className="bg-white border-b border-zinc-200">
         <div className="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center">
           <Link to="/" className="flex items-center">
-            <img src="/fav-removebg.png" alt="Five9 Logo" className="h-9 w-auto object-contain" />
+            <img src="/five9-logo.svg" alt="Five9 Logo" className="h-9 w-auto object-contain" />
           </Link>
           <Link to="/signup" className="text-sm font-semibold text-white bg-zinc-900 px-5 py-2.5 rounded-lg hover:bg-zinc-800 transition-all">
             Get Started

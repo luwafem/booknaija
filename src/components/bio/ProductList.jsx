@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { onAccent, readableAccent } from './siteUtils';
 
 const SCROLLBAR_HIDE_CSS = `.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}`;
 
@@ -11,11 +12,9 @@ const colorHexMap = {
   'navy': '#000080', 'coral': '#ff7f50', 'teal': '#14b8a6',
   'cream': '#fffdd0', 'ivory': '#fffff0', 'khaki': '#c3b091',
   'maroon': '#800000', 'olive': '#808000', 'tan': '#d2b48c',
-  'turquoise': '#40e0d0', 'burgundy': '#800020', 'multi': 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-  'assorted': 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-  'mixed': 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-  'print': 'repeating-linear-gradient(45deg, #ccc, #ccc 2px, #fff 2px, #fff 4px)',
-  'ankara': 'repeating-linear-gradient(45deg, #ef4444, #ef4444 2px, #f59e0b 2px, #f59e0b 4px)',
+  'turquoise': '#40e0d0', 'burgundy': '#800020',
+  'multi': '#7c3aed', 'assorted': '#0ea5e9', 'mixed': '#f43f5e',
+  'print': '#64748b', 'ankara': '#ea580c',
 };
 
 function resolveColor(colorStr, isDark) {
@@ -50,6 +49,9 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
   const [cardImgIdx, setCardImgIdx] = useState(0);
   const [modalImgIdx, setModalImgIdx] = useState(0);
   const isDark = theme === 'dark';
+  const accentText = readableAccent(accent, isDark);
+  const accentFillText = onAccent(accent);
+  const lightboxAccent = readableAccent(accent, true);
   
   const hasSizes = product.sizes && product.sizes.length > 0;
   const [selectedSize, setSelectedSize] = useState(hasSizes ? product.sizes[0] : null);
@@ -104,7 +106,7 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
 
   const sizeButtonStyle = (size) => ({
     backgroundColor: selectedSize === size ? accent : accent + '08',
-    color: selectedSize === size ? '#0a0a0a' : accent,
+    color: selectedSize === size ? accentFillText : accentText,
     border: selectedSize === size ? '1px solid transparent' : '1px solid ' + accent + '15',
     padding: '0.3rem 0.65rem',
   });
@@ -154,8 +156,6 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
             </div>
           )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent pointer-events-none" />
-
           {hasDiscount && (
             <div className="absolute top-4 left-4">
               <span className="px-3 py-1.5 bg-white/90 backdrop-blur-md text-[9px] font-bold tracking-[0.1em] uppercase rounded-full shadow-sm" style={{ color: '#dc2626' }}>
@@ -197,8 +197,8 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
           )}
 
           {active && (
-            <div className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center shadow-sm z-10" style={{ backgroundColor: accent }}>
-              <svg className="w-4 h-4 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <div className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center shadow-sm z-10" style={{ backgroundColor: accent, color: accentFillText }}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
@@ -213,7 +213,7 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
               {product.name}
             </h3>
             <div className="flex-shrink-0 text-right">
-              <div className="text-lg font-bold tracking-tight tabular-nums" style={{ color: accent }}>
+              <div className="text-lg font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
                 {"\u20A6"}{discountPrice.toLocaleString()}
               </div>
               {hasDiscount && (
@@ -269,15 +269,15 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
               className="flex items-center gap-1 py-2 px-1 cursor-pointer group/hint"
             >
               <span 
-                className="text-[11px] font-medium tracking-wide transition-opacity duration-200 opacity-60 group-hover/hint:opacity-100"
-                style={{ color: accent }}
+                className="text-[11px] font-medium tracking-wide transition-opacity duration-200 opacity-80 group-hover/hint:opacity-100"
+                style={{ color: accentText }}
               >
                 Details
               </span>
               <svg 
-                className="w-3 h-3 transition-all duration-200 opacity-60 group-hover/hint:opacity-100 group-hover/hint:translate-x-0.5" 
+                className="w-3 h-3 transition-all duration-200 opacity-80 group-hover/hint:opacity-100 group-hover/hint:translate-x-0.5" 
                 fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"
-                style={{ color: accent }}
+                style={{ color: accentText }}
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
               </svg>
@@ -288,7 +288,7 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
               className="flex-shrink-0 px-5 py-2.5 rounded-full text-[10px] font-bold tracking-[0.12em] uppercase transition-all duration-300 active:scale-[0.97] cursor-pointer"
               style={{
                 backgroundColor: active ? accent : 'transparent',
-                color: active ? '#0a0a0a' : accent,
+                color: active ? accentFillText : accentText,
                 border: active ? '1px solid transparent' : "1px solid " + accent + "40",
               }}
             >
@@ -420,7 +420,7 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
                 </div>
 
                 <div className="flex items-baseline gap-3">
-                  <span className="text-3xl font-bold tracking-tight tabular-nums" style={{ color: accent }}>
+                  <span className="text-3xl font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
                     {"\u20A6"}{discountPrice.toLocaleString()}
                   </span>
                   {hasDiscount && (
@@ -487,21 +487,19 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
                 className="shrink-0 p-4 sm:p-6 border-t flex items-center gap-4"
                 style={{ 
                   borderColor: accent + '15',
-                  background: isDark 
-                    ? 'linear-gradient(to top, #09090b 60%, transparent)' 
-                    : 'linear-gradient(to top, #ffffff 60%, transparent)'
+                  backgroundColor: isDark ? '#09090b' : '#ffffff'
                 }}
               >
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs mb-0.5 font-medium" style={{ color: accent }}>Total</div>
-                  <div className="text-xl font-bold tracking-tight tabular-nums" style={{ color: accent }}>
+                  <div className="text-xs mb-0.5 font-medium" style={{ color: accentText }}>Total</div>
+                  <div className="text-xl font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
                     {"\u20A6"}{discountPrice.toLocaleString()}
                   </div>
                 </div>
                 <button
                   onClick={handleModalAdd}
-                  className="flex-1 sm:max-w-[220px] py-3.5 rounded-xl text-xs font-bold tracking-[0.12em] uppercase text-black transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
-                  style={{ backgroundColor: accent }}
+                  className="flex-1 sm:max-w-[220px] py-3.5 rounded-xl text-xs font-bold tracking-[0.12em] uppercase transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
+                  style={{ backgroundColor: accent, color: accentFillText }}
                 >
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
                   Add to Cart
@@ -524,7 +522,7 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
               <span className="text-sm font-medium">Back</span>
             </button>
             <div className="flex items-center gap-2 text-white/50 text-xs font-medium tabular-nums">
-              <span style={{ color: accent }}>{modalImgIdx + 1}</span>
+              <span style={{ color: lightboxAccent }}>{modalImgIdx + 1}</span>
               <span>/</span>
               <span>{allImages.length}</span>
             </div>

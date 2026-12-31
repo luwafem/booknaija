@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { onAccent, readableAccent } from './siteUtils';
 
 export default function ServiceList({ services, selectedId, onSelect, accent, location, theme }) {
   return (
@@ -21,6 +22,8 @@ export default function ServiceList({ services, selectedId, onSelect, accent, lo
 function ServiceCard({ service, active, accent, onClick, location, theme }) {
   const [openDetails, setOpenDetails] = useState(false);
   const isDark = theme === 'dark';
+  const accentText = readableAccent(accent, isDark);
+  const accentFillText = onAccent(accent);
   
   const canShowDetails = service.showDetails !== false && (service.description || (service.images && service.images.length > 0));
   const seoAlt = location ? service.name + ' in ' + location : service.name;
@@ -54,8 +57,6 @@ function ServiceCard({ service, active, accent, onClick, location, theme }) {
             decoding="async"
             style={{ imageRendering: 'auto' }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent pointer-events-none" />
-          
           {hasDiscount && (
             <div className="absolute top-4 left-4">
               <span 
@@ -68,8 +69,8 @@ function ServiceCard({ service, active, accent, onClick, location, theme }) {
           )}
 
           {active && (
-            <div className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center shadow-sm" style={{ backgroundColor: accent }}>
-              <svg className="w-4 h-4 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+            <div className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center shadow-sm" style={{ backgroundColor: accent, color: accentFillText }}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
@@ -93,7 +94,7 @@ function ServiceCard({ service, active, accent, onClick, location, theme }) {
 
         {service.duration && (
           <div className="flex items-center gap-2 mb-4">
-            <svg className="w-3.5 h-3.5 opacity-50" style={{ color: accent }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+            <svg className="w-3.5 h-3.5 opacity-80" style={{ color: accentText }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <span className={"text-xs font-medium " + (isDark ? 'text-zinc-400' : 'text-gray-500')}>
@@ -105,7 +106,7 @@ function ServiceCard({ service, active, accent, onClick, location, theme }) {
         <div className="mt-auto pt-4 flex items-end justify-between" style={{ borderTop: "1px solid " + accent + '15' }}>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-lg font-bold tracking-tight tabular-nums" style={{ color: accent }}>
+              <span className="text-lg font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
                 ₦{discountPrice.toLocaleString()}
               </span>
               {hasDiscount && (
@@ -122,7 +123,7 @@ function ServiceCard({ service, active, accent, onClick, location, theme }) {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold tracking-[0.1em] uppercase rounded-full transition-all duration-300"
               style={{ 
                 backgroundColor: accent + '10', 
-                color: accent,
+                color: accentText,
                 border: "1px solid " + accent + '20'
               }}
               aria-expanded={openDetails}
@@ -151,7 +152,7 @@ function ServiceCard({ service, active, accent, onClick, location, theme }) {
             
             {service.images && service.images.length > 0 && (
               <div>
-                <p className="text-[10px] font-bold tracking-[0.2em] uppercase mb-3" style={{ color: accent }}>
+                <p className="text-[10px] font-bold tracking-[0.2em] uppercase mb-3" style={{ color: accentText }}>
                   {service.images.length} Photos
                 </p>
                 <div className="grid grid-cols-3 gap-2">

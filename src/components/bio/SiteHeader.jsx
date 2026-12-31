@@ -4,7 +4,7 @@
 // collapsible menu on small screens.
 import { useState } from 'react';
 import { PhoneIcon, WhatsAppIcon } from '../Icons';
-import { getInitials, onAccent } from './siteUtils';
+import { getInitials, onAccent, readableAccent } from './siteUtils';
 
 export default function SiteHeader({
   biz,
@@ -15,6 +15,7 @@ export default function SiteHeader({
   onNavigate,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const accentText = readableAccent(accent, isDark);
 
   const logo = biz.logo || biz.avatar;
   const initials = getInitials(biz.name) || 'F9';
@@ -45,7 +46,7 @@ export default function SiteHeader({
         >
           <span
             className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl text-xs font-bold sm:h-10 sm:w-10"
-            style={{ backgroundColor: accent + '14', border: `1px solid ${accent}30`, color: accent }}
+            style={{ backgroundColor: accent + '14', border: `1px solid ${accent}30`, color: accentText }}
           >
             {logo ? (
               <img
@@ -110,7 +111,7 @@ export default function SiteHeader({
             <a
               href={`tel:${biz.phone}`}
               className="hidden items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] transition-opacity hover:opacity-70 md:inline-flex"
-              style={{ border: `1px solid ${accent}40`, color: accent }}
+              style={{ border: `1px solid ${accentText}40`, color: accentText }}
               aria-label={`Call ${biz.name} at ${biz.phone}`}
             >
               <PhoneIcon className="h-4 w-4" />
@@ -179,7 +180,7 @@ export default function SiteHeader({
                 <a
                   href={`tel:${biz.phone}`}
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em]"
-                  style={{ border: `1px solid ${accent}40`, color: accent }}
+                  style={{ border: `1px solid ${accentText}40`, color: accentText }}
                 >
                   <PhoneIcon className="h-4 w-4" />
                   Call

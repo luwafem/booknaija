@@ -55,7 +55,7 @@ export default function Discover() {
           <div className="max-w-7xl mx-auto py-2.5 sm:py-3 flex justify-between items-center">
             <Link to="/" className="flex items-center flex-shrink-0">
               <img 
-                src="/fav-removebg.png" 
+                src="/five9-logo.svg" 
                 alt="Five9 Logo" 
                 className="h-12 sm:h-16 w-auto object-contain transition-transform hover:scale-105" 
               />
@@ -187,7 +187,7 @@ export default function Discover() {
               <div>
                 <Link to="/" className="flex items-center">
                   <img 
-                    src="/fav-removebg.png" 
+                    src="/five9-logo.svg" 
                     alt="Five9 Logo" 
                     className="h-20 w-auto object-contain" 
                   />

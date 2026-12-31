@@ -10,7 +10,7 @@ import {
   MapPinIcon,
   ClockIcon,
 } from '../Icons';
-import { flattenGalleryImages, getInitials, onAccent } from './siteUtils';
+import { flattenGalleryImages, getInitials, onAccent, readableAccent } from './siteUtils';
 
 export default function HeroSection({
   biz,
@@ -25,6 +25,7 @@ export default function HeroSection({
   const images = flattenGalleryImages(biz.gallery);
   const logo = biz.logo || biz.avatar;
   const initials = getInitials(biz.name) || 'F9';
+  const accentText = readableAccent(accent, isDark);
   const chipBg = isDark ? 'rgba(255,255,255,0.06)' : '#ffffff';
   const chipBorder = accent + '26';
   const chipText = isDark ? '#e4e4e7' : '#3f3f46';
@@ -55,7 +56,7 @@ export default function HeroSection({
             {biz.tagline && (
               <p
                 className="mb-4 text-[11px] font-bold uppercase tracking-[0.22em] sm:text-xs"
-                style={{ color: accent }}
+                style={{ color: accentText }}
               >
                 {biz.tagline}
               </p>
@@ -86,7 +87,7 @@ export default function HeroSection({
                     style={{ backgroundColor: chipBg, border: `1px solid ${chipBorder}`, color: chipText }}
                     aria-label="View location on map"
                   >
-                    <span className="flex" style={{ color: accent }}>
+                    <span className="flex" style={{ color: accentText }}>
                       <MapPinIcon className="h-3.5 w-3.5" />
                     </span>
                     {biz.location}
@@ -97,7 +98,7 @@ export default function HeroSection({
                     className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.08em]"
                     style={{ backgroundColor: chipBg, border: `1px solid ${chipBorder}`, color: chipText }}
                   >
-                    <span className="flex" style={{ color: accent }}>
+                    <span className="flex" style={{ color: accentText }}>
                       <ClockIcon className="h-3.5 w-3.5" />
                     </span>
                     <time itemProp="openingHours">{biz.hours}</time>
@@ -134,7 +135,7 @@ export default function HeroSection({
                   }}
                   aria-label={`Contact ${biz.name} on WhatsApp`}
                 >
-                  <span className="flex" style={{ color: accent }}>
+                  <span className="flex" style={{ color: accentText }}>
                     <WhatsAppIcon className="h-4 w-4" />
                   </span>
                   WhatsApp
@@ -182,7 +183,7 @@ export default function HeroSection({
                     style={{ backgroundColor: chipBg, border: `1px solid ${chipBorder}` }}
                     aria-label={`Follow ${biz.name} on Instagram`}
                   >
-                    <span className="flex" style={{ color: accent }}>
+                    <span className="flex" style={{ color: accentText }}>
                       <InstagramIcon className="h-4 w-4" />
                     </span>
                   </a>
@@ -196,7 +197,7 @@ export default function HeroSection({
                     style={{ backgroundColor: chipBg, border: `1px solid ${chipBorder}` }}
                     aria-label={`Follow ${biz.name} on TikTok`}
                   >
-                    <span className="flex" style={{ color: accent }}>
+                    <span className="flex" style={{ color: accentText }}>
                       <TikTokIcon className="h-4 w-4" />
                     </span>
                   </a>
@@ -265,7 +266,7 @@ export default function HeroSection({
                       decoding="async"
                     />
                   ) : (
-                    <span className="text-2xl font-semibold tracking-tight" style={{ color: accent }}>
+                    <span className="text-2xl font-semibold tracking-tight" style={{ color: accentText }}>
                       {initials}
                     </span>
                   )}
@@ -278,7 +279,7 @@ export default function HeroSection({
                 {biz.tagline && (
                   <p
                     className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em]"
-                    style={{ color: accent }}
+                    style={{ color: accentText }}
                   >
                     {biz.tagline}
                   </p>

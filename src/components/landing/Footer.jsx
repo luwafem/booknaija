@@ -8,7 +8,7 @@ export default function Footer() {
         <div className="flex flex-col sm:flex-row justify-between items-center sm:items-start gap-12 sm:gap-16">
           <div className="text-center sm:text-left">
             <Link to="/" className="flex items-center justify-center sm:justify-start gap-2">
-              <img src="/fav-removebg.png" alt="Five9" className="h-8 w-auto" />
+              <img src="/five9-logo.svg" alt="Five9" className="h-8 w-auto" />
             </Link>
             <p className="text-xs text-zinc-500 mt-3 max-w-[200px] mx-auto sm:mx-0">
               Your business, always online.
