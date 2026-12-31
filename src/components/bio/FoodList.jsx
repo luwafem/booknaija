@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 export default function FoodList({ food, selectedFood, foodVariants, onSelect, accent, location, theme }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6 items-start">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6 items-start">
       {food.map((item) => (
         <FoodCard
           key={item.id}

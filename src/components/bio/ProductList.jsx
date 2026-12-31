@@ -28,7 +28,7 @@ function resolveColor(colorStr, isDark) {
 
 export default function ProductList({ products, selectedProducts, onSelect, accent, label, location, theme }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6 items-start">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6 items-start">
       {products.map((p) => (
         <ProductCard
           key={p.id}
