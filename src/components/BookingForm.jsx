@@ -335,8 +335,8 @@ export default function BookingForm({
                 } : null,
             }));
 
-            setBooking({ 
-                serviceName: itemNames, 
+            setBooking({
+                serviceName: itemNames,
                 type: isCar ? (isRental ? 'car_rental' : 'car_viewing') : (isFood ? 'food' : (isProduct ? 'product' : 'service')),
                 amount: totalAmount,
                 date: date,
@@ -344,7 +344,9 @@ export default function BookingForm({
                 name: name,
                 email: email,
                 phone: phone,
-                address: address
+                address: address,
+                paymentMethod: 'offline',
+                bookingRef: data.bookingId || '',
             });
             setOk(true);
         } else {
@@ -467,22 +469,22 @@ export default function BookingForm({
   const innerBg = isDark ? 'bg-white/5' : 'bg-zinc-50';
   const textPrimary = isDark ? 'text-white' : 'text-zinc-900';
   const textSecondary = isDark ? 'text-zinc-100' : 'text-zinc-800';
-  const textTertiary = isDark ? 'text-zinc-300' : 'text-zinc-600';
-  const textMuted = isDark ? 'text-zinc-400' : 'text-zinc-500';
-  const textFaint = isDark ? 'text-zinc-400' : 'text-zinc-500';
-  const textDim = isDark ? 'text-zinc-400' : 'text-zinc-500';
+  const textTertiary = isDark ? 'text-zinc-300' : 'text-zinc-700';
+  const textMuted = isDark ? 'text-zinc-400' : 'text-zinc-600';
+  const textFaint = isDark ? 'text-zinc-400' : 'text-zinc-600';
+  const textDim = isDark ? 'text-zinc-400' : 'text-zinc-600';
   const dividerBorder = isDark ? 'border-white/10' : 'border-zinc-200';
   const imgBg = isDark ? 'bg-zinc-950' : 'bg-zinc-100';
   const imgBorder = isDark ? 'border-white/10' : 'border-zinc-200';
   const badgeBg = isDark ? 'bg-white/10' : 'bg-zinc-100';
   const hoverBg = isDark ? 'hover:bg-white/10' : 'hover:bg-zinc-100';
-  const clearHover = isDark ? 'text-zinc-400 hover:text-red-400' : 'text-zinc-500 hover:text-red-600';
+  const clearHover = isDark ? 'text-zinc-400 hover:text-red-400' : 'text-zinc-600 hover:text-red-600';
   const sectionLabel = `text-[11px] font-bold ${textFaint} uppercase tracking-widest`;
-  const statePanel = `rounded-3xl border px-6 py-12 text-center sm:px-10 sm:py-14 ${cardBg} ${cardBorder}`;
+  const statePanel = `mx-auto w-full max-w-2xl rounded-3xl border px-6 py-12 text-center sm:px-10 sm:py-14 ${cardBg} ${cardBorder}`;
 
   const inputBase = isDark
-    ? 'w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 transition-all duration-200 focus:outline-none focus:border-white/30 focus:bg-white/[0.06]'
-    : 'w-full bg-white border border-zinc-200 rounded-xl px-4 py-3 text-sm text-zinc-900 placeholder-zinc-400 transition-all duration-200 focus:outline-none focus:border-zinc-400';
+    ? 'w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-500 transition-all duration-200 focus:border-white/30 focus:bg-white/[0.06]'
+    : 'w-full bg-white border border-zinc-200 rounded-xl px-4 py-3 text-sm text-zinc-900 placeholder-zinc-400 transition-all duration-200 focus:border-zinc-400';
 
   const labelStyle = `block text-[11px] ${textFaint} uppercase tracking-[0.15em] mb-2 font-semibold`;
 
@@ -495,9 +497,24 @@ export default function BookingForm({
     const isProductOk = booking.type === 'product' || ctx.type === 'product';
     const isFoodOk = booking.type === 'food' || ctx.type === 'food';
     const isCarOk = booking.type === 'car_rental' || booking.type === 'car_viewing' || ctx.type === 'car_rental' || ctx.type === 'car_viewing';
-    const isOffline = !!ctx.proofImage;
+    const isOffline = booking.paymentMethod === 'offline' || !!ctx.proofImage;
 
-    const paymentAmount = Number(booking.amount) || ctx.amount || 0;
+    // Paystack returns the verified amount in kobo; offline bookings store naira.
+    const rawBookingAmount = Number(booking.amount);
+    const normalizedBookingAmount = Number.isFinite(rawBookingAmount) && rawBookingAmount > 0
+      ? (isOffline ? rawBookingAmount : rawBookingAmount / 100)
+      : 0;
+    const paymentAmount = normalizedBookingAmount || Number(ctx.amount) || totalAmount || 0;
+    const bookingReference = booking.bookingRef || booking.reference || reference || '';
+
+    let nextStep = 'The business will contact you to confirm your appointment. A receipt has been sent to your email.';
+    if (isOffline) {
+      nextStep = 'The business will check your transfer receipt and confirm your booking on WhatsApp.';
+    } else if (isProductOk || isFoodOk) {
+      nextStep = 'The business will confirm your order and arrange delivery using the details you provided.';
+    } else if (isCarOk) {
+      nextStep = 'The business will contact you to confirm the vehicle details and next steps.';
+    }
 
     let calUrl = '#';
     if (!isProductOk && !isFoodOk && !isCarOk && booking.date && booking.time) {
@@ -589,8 +606,8 @@ export default function BookingForm({
       waMessage += `Price: ₦${paymentAmount.toLocaleString()}\n`;
     }
 
-    if (reference) {
-      waMessage += `\n*Ref:* ${reference}\n`;
+    if (bookingReference) {
+      waMessage += `\n*Ref:* ${bookingReference}\n`;
     }
 
     waMessage += `\nLooking forward to hearing from you!`;
@@ -616,7 +633,40 @@ export default function BookingForm({
           {isOffline ? 'Please confirm the details on WhatsApp.' : 'Check your email for your Paystack receipt.'}
         </p>
 
-        <div className="mt-8 flex flex-col items-center gap-3">
+        <div className={`mx-auto mt-6 w-full max-w-md rounded-2xl border text-left ${innerBg} ${dividerBorder}`}>
+          <dl>
+            <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+              <dt className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${textFaint}`}>
+                {isOffline ? 'Amount due' : 'Total paid'}
+              </dt>
+              <dd className="text-base font-bold tabular-nums" style={{ color: accentText }}>
+                ₦{paymentAmount.toLocaleString()}
+              </dd>
+            </div>
+            {bookingReference && (
+              <div className={`flex items-baseline justify-between gap-4 border-t px-4 py-3 ${dividerBorder}`}>
+                <dt className={`shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] ${textFaint}`}>
+                  Booking reference
+                </dt>
+                <dd className={`min-w-0 break-all text-right font-mono text-[11px] leading-relaxed ${textSecondary}`}>
+                  {bookingReference}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        <div
+          className="mx-auto mt-3 w-full max-w-md rounded-2xl border px-4 py-3 text-left"
+          style={{ backgroundColor: accent + '0a', borderColor: accent + '26' }}
+        >
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: accentText }}>
+            What happens next
+          </p>
+          <p className={`mt-1 text-xs leading-relaxed ${textMuted}`}>{nextStep}</p>
+        </div>
+
+        <div className="mx-auto mt-6 flex w-full max-w-md flex-col items-center gap-3">
           {!isProductOk && !isFoodOk && !isCarOk && !isOffline && (
             <a
               href={calUrl}
@@ -645,7 +695,7 @@ export default function BookingForm({
 
         <a
           href={`/${biz.slug}`}
-          className={`inline-flex items-center gap-2 mt-8 text-xs font-semibold ${textMuted} hover:opacity-70 transition-opacity`}
+          className={`inline-flex items-center gap-2 mt-7 text-xs font-semibold ${textMuted} hover:opacity-70 transition-opacity`}
         >
           <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -698,7 +748,7 @@ export default function BookingForm({
         </svg>
       </div>
       <p className={`${textPrimary} text-base font-semibold`}>No items selected yet</p>
-      <p className={`${textMuted} mt-2 text-sm leading-relaxed`}>
+      <p className={`${textMuted} mx-auto mt-2 max-w-sm text-sm leading-relaxed`}>
         Go back to the business page to add a service, product, food item, or vehicle to your booking.
       </p>
       <a
@@ -719,7 +769,15 @@ export default function BookingForm({
   const displayAccountNumber = biz.accountNumber || 'Contact Business';
 
   return (
-    <form onSubmit={pay} className="space-y-5">
+    <form
+      onSubmit={pay}
+      className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start"
+    >
+      <aside
+        aria-label="Order summary"
+        className="space-y-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1"
+      >
+        <h2 className={`px-1 ${sectionLabel}`}>Order summary</h2>
 
       {isCar && (
         <div className={`p-5 rounded-2xl ${cardBg} border ${cardBorder}`} style={{ borderColor: `${accent}26` }}>
@@ -753,12 +811,6 @@ export default function BookingForm({
             </div>
           </div>
 
-          {isRental && rentalStart && rentalEnd && (
-             <div className={`mt-4 pt-4 border-t ${dividerBorder} text-right`}>
-               <span className={`text-xs ${textMuted}`}>Total for selected days:</span>
-               <div className={`text-xl font-bold ${textPrimary}`}>₦{totalAmount.toLocaleString()}</div>
-             </div>
-          )}
         </div>
       )}
 
@@ -825,7 +877,7 @@ export default function BookingForm({
                       {p.image && (
                         <img src={p.image} alt={p.name} className={`w-10 h-10 rounded-lg object-cover flex-shrink-0 border ${imgBorder}`} />
                       )}
-                      <div className="flex flex-col">
+                      <div className="flex min-w-0 flex-col">
                         <div className="flex items-center gap-2">
                           <p className={`text-sm font-medium ${textSecondary}`}>{p.name}</p>
                           {hasDiscount && (
@@ -835,7 +887,7 @@ export default function BookingForm({
                           )}
                         </div>
                         {(variant.size || variant.color || p.product_code) && (
-                          <div className={`flex gap-2 text-[10px] ${textFaint} mt-0.5`}>
+                          <div className={`flex flex-wrap gap-1.5 text-[10px] ${textFaint} mt-0.5`}>
                             {variant.size && <span className={`border px-1.5 rounded ${isDark ? 'border-white/10 bg-white/5' : 'border-zinc-200 bg-white'}`}>Size: {variant.size}</span>}
                             {variant.color && (
                               <span className={`flex items-center gap-1.5 border px-1.5 rounded ${isDark ? 'border-white/10 bg-white/5' : 'border-zinc-200 bg-white'}`}>
@@ -923,12 +975,6 @@ export default function BookingForm({
             })}
           </div>
 
-          <div className={`flex items-center justify-between pt-3 border-t ${dividerBorder}`}>
-            <span className={`text-sm font-semibold ${textTertiary}`}>Total</span>
-            <span className="text-base font-bold tabular-nums" style={{ color: accentText }}>
-              ₦{totalAmount.toLocaleString()}
-            </span>
-          </div>
         </div>
       )}
 
@@ -978,15 +1024,23 @@ export default function BookingForm({
             })}
           </div>
 
-          <div className={`flex items-center justify-between pt-3 border-t ${dividerBorder}`}>
-            <span className={`text-sm font-semibold ${textTertiary}`}>Total</span>
-            <span className="text-base font-bold tabular-nums" style={{ color: accentText }}>
-              ₦{totalAmount.toLocaleString()}
-            </span>
-          </div>
         </div>
       )}
 
+        <div
+          className={`flex items-baseline justify-between gap-4 rounded-2xl border px-5 py-4 ${cardBg} ${cardBorder}`}
+          style={{ borderColor: `${accent}26` }}
+        >
+          <span className={`text-sm font-semibold ${textSecondary}`}>
+            {isRental && (!rentalStart || !rentalEnd) ? 'Rate per day' : 'Total'}
+          </span>
+          <span className="text-xl font-bold tabular-nums" style={{ color: accentText }}>
+            ₦{totalAmount.toLocaleString()}
+          </span>
+        </div>
+      </aside>
+
+      <div className="space-y-5 lg:col-start-1 lg:row-start-1">
       {err && (
         <div
           role="alert"
@@ -996,7 +1050,8 @@ export default function BookingForm({
         </div>
       )}
 
-      {/* Payment method */}
+      <h2 className={`px-1 ${sectionLabel}`}>Payment method</h2>
+
       <div
         role="group"
         aria-label="Payment method"
@@ -1011,7 +1066,7 @@ export default function BookingForm({
               ? ''
               : isDark
                 ? 'text-zinc-400 hover:text-zinc-200'
-                : 'text-zinc-500 hover:text-zinc-900'
+                : 'text-zinc-600 hover:text-zinc-900'
           }`}
           style={paymentMethod === 'offline' ? { backgroundColor: accent, color: accentFillText } : undefined}
         >
@@ -1026,7 +1081,7 @@ export default function BookingForm({
               ? ''
               : isDark
                 ? 'text-zinc-400 hover:text-zinc-200'
-                : 'text-zinc-500 hover:text-zinc-900'
+                : 'text-zinc-600 hover:text-zinc-900'
           }`}
           style={paymentMethod === 'paystack' ? { backgroundColor: accent, color: accentFillText } : undefined}
         >
@@ -1056,15 +1111,17 @@ export default function BookingForm({
           </div>
 
           <div>
-             <label className={labelStyle}>Upload Payment Receipt</label>
+             <label htmlFor="payment-receipt" className={labelStyle}>Upload Payment Receipt</label>
              <div className="flex gap-3">
                 <button
+                  id="payment-receipt"
                   type="button"
                   onClick={handleProofUpload}
+                  aria-describedby={proofImage ? undefined : 'payment-receipt-hint'}
                   className={`flex-1 py-3 border-2 border-dashed rounded-xl text-xs font-bold transition-opacity hover:opacity-75 flex items-center justify-center gap-2 ${textSecondary}`}
                   style={{ borderColor: accent + '55' }}
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                   {proofImage ? 'Change Screenshot' : 'Upload Screenshot'}
                 </button>
                 {proofImage && (
@@ -1081,7 +1138,7 @@ export default function BookingForm({
                   </div>
                 )}
              </div>
-             {!proofImage && <p className={`text-[10px] ${textDim} mt-2`}>Screenshot required to confirm booking.</p>}
+             {!proofImage && <p id="payment-receipt-hint" className={`text-[10px] ${textDim} mt-2`}>Screenshot required to confirm booking.</p>}
           </div>
         </div>
       )}
@@ -1092,12 +1149,12 @@ export default function BookingForm({
         {isRental && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelStyle}>Pick-up Date</label>
-              <input required type="date" value={rentalStart} onChange={(e) => setRentalStart(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
+              <label htmlFor="rental-start" className={labelStyle}>Pick-up Date</label>
+              <input id="rental-start" required type="date" value={rentalStart} onChange={(e) => setRentalStart(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
             </div>
             <div>
-              <label className={labelStyle}>Return Date</label>
-              <input required type="date" value={rentalEnd} onChange={(e) => setRentalEnd(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
+              <label htmlFor="rental-end" className={labelStyle}>Return Date</label>
+              <input id="rental-end" required type="date" value={rentalEnd} onChange={(e) => setRentalEnd(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
             </div>
           </div>
         )}
@@ -1105,12 +1162,12 @@ export default function BookingForm({
         {isSale && (
            <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelStyle}>Viewing Date</label>
-              <input required type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
+              <label htmlFor="viewing-date" className={labelStyle}>Viewing Date</label>
+              <input id="viewing-date" required type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
             </div>
             <div>
-              <label className={labelStyle}>Time</label>
-              <input required type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
+              <label htmlFor="viewing-time" className={labelStyle}>Time</label>
+              <input id="viewing-time" required type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
             </div>
           </div>
         )}
@@ -1118,37 +1175,37 @@ export default function BookingForm({
         {!isProduct && !isFood && !isCar && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelStyle}>Date</label>
-              <input required type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
+              <label htmlFor="booking-date" className={labelStyle}>Date</label>
+              <input id="booking-date" required type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
             </div>
             <div>
-              <label className={labelStyle}>Time</label>
-              <input required type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
+              <label htmlFor="booking-time" className={labelStyle}>Time</label>
+              <input id="booking-time" required type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
             </div>
           </div>
         )}
 
         {(isProduct || isFood || isRental) && (
           <div>
-            <label className={labelStyle}>
+            <label htmlFor="booking-address" className={labelStyle}>
               {isRental ? 'Pick-up / Delivery Location' : 'Delivery Address'}
             </label>
-            <textarea required placeholder="Enter full address" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} className={`${inputBase} h-24 resize-none`} />
+            <textarea id="booking-address" required placeholder="Enter full address" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} className={`${inputBase} h-24 resize-none`} />
           </div>
         )}
 
         <div className="space-y-4">
           <div>
-            <label className={labelStyle}>Your Name</label>
-            <input required placeholder="Full name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputBase} />
+            <label htmlFor="customer-name" className={labelStyle}>Your Name</label>
+            <input id="customer-name" required placeholder="Full name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputBase} />
           </div>
           <div>
-            <label className={labelStyle}>Email</label>
-            <input required type="email" placeholder="you@email.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputBase} />
+            <label htmlFor="customer-email" className={labelStyle}>Email</label>
+            <input id="customer-email" required type="email" placeholder="you@email.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputBase} />
           </div>
           <div>
-            <label className={labelStyle}>Phone</label>
-            <input required type="tel" placeholder="+234..." autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputBase} />
+            <label htmlFor="customer-phone" className={labelStyle}>Phone</label>
+            <input id="customer-phone" required type="tel" placeholder="+234..." autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={inputBase} />
           </div>
         </div>
       </div>
@@ -1156,6 +1213,7 @@ export default function BookingForm({
       <button
         type="submit"
         disabled={loading || offlineSubmitting || (paymentMethod === 'offline' && !proofImage)}
+        aria-busy={loading || offlineSubmitting}
         className="w-full py-4 rounded-full text-sm font-bold tracking-wide transition-all duration-200 disabled:opacity-50 hover:brightness-110 active:scale-[0.98] shadow-sm"
         style={{ backgroundColor: accent, color: accentFillText }}
       >
@@ -1167,6 +1225,7 @@ export default function BookingForm({
         )
         }
       </button>
+      </div>
     </form>
   );
 }

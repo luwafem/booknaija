@@ -123,12 +123,13 @@ export default function BookingPage() {
   const accent = biz?.accent || '#c8a97e';
   const accentText = readableAccent(accent, isDark);
   const accentFillText = onAccent(accent);
-  const mutedText = isDark ? 'text-zinc-400' : 'text-zinc-500';
+  const mutedText = isDark ? 'text-zinc-400' : 'text-zinc-600';
   const line = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(24,24,27,0.09)';
+  const focusVars = { '--booking-focus': accentText };
 
   if (loading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${isDark ? 'bg-zinc-950' : 'bg-[#fafafa]'}`}>
+      <div className={`booking-surface min-h-screen flex items-center justify-center ${isDark ? 'bg-zinc-950' : 'bg-[#fafafa]'}`} style={focusVars}>
         <div className="text-center">
           <div
             className="w-8 h-8 border-2 rounded-full animate-spin mx-auto mb-4"
@@ -142,7 +143,7 @@ export default function BookingPage() {
 
   if (!biz || !biz.active) {
     return (
-      <div className={`min-h-screen flex items-center justify-center px-6 ${isDark ? 'bg-zinc-950' : 'bg-[#fafafa]'}`}>
+      <div className={`booking-surface min-h-screen flex items-center justify-center px-6 ${isDark ? 'bg-zinc-950' : 'bg-[#fafafa]'}`} style={focusVars}>
         <div className="text-center max-w-sm">
           <img src="/five9-logo.svg" alt="Five9" className="mx-auto mb-6 h-9 w-auto" />
           <p className={`text-sm ${isDark ? 'text-zinc-300' : 'text-zinc-600'}`}>
@@ -166,7 +167,7 @@ export default function BookingPage() {
   const adsEnabled = biz.adsEnabled !== false;
 
   return (
-    <div className={`min-h-screen pb-40 lg:pb-0 ${isDark ? 'bg-zinc-950 text-zinc-100' : 'bg-[#fafafa] text-zinc-900'}`}>
+    <div className={`booking-surface min-h-screen pb-40 lg:pb-0 ${isDark ? 'bg-zinc-950 text-zinc-100' : 'bg-[#fafafa] text-zinc-900'}`} style={focusVars}>
       <SEO title={`Book ${biz.name}`} description={`Complete your booking with ${biz.name}`} noIndex={true} />
 
       <a
@@ -223,7 +224,7 @@ export default function BookingPage() {
                 </span>
                 <span
                   className={`block truncate text-[10px] font-semibold uppercase tracking-[0.16em] ${
-                    isDark ? 'text-zinc-400' : 'text-zinc-500'
+                    isDark ? 'text-zinc-400' : 'text-zinc-600'
                   }`}
                 >
                   Booking
@@ -279,13 +280,17 @@ export default function BookingPage() {
             >
               Review your selection, choose how you want to pay, and send your request straight to {biz.name}.
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+            <div
+              className={`mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.12em] ${
+                isDark ? 'text-zinc-400' : 'text-zinc-600'
+              }`}
+            >
               <span className="inline-flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accentText }} />
                 Card or bank transfer
               </span>
               <span className="inline-flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accentText }} />
                 Confirmation sent instantly
               </span>
             </div>
@@ -306,7 +311,7 @@ export default function BookingPage() {
           />
         </div>
 
-        <div className="mx-auto w-full max-w-2xl px-5 pb-16 pt-3 sm:px-8 lg:pt-5">
+        <div className="mx-auto w-full max-w-5xl px-5 pb-16 pt-3 sm:px-8 lg:pt-5">
           <BookingForm
             biz={biz}
             selectedId={selectedId}
@@ -347,7 +352,7 @@ export default function BookingPage() {
           />
 
           <div
-            className="mt-10 flex flex-col items-center gap-5 border-t pt-8 text-center"
+            className="mx-auto mt-12 flex max-w-2xl flex-col items-center gap-5 border-t pt-8 text-center"
             style={{ borderColor: line }}
           >
             <a

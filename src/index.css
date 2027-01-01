@@ -53,7 +53,8 @@ img {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  overflow-x: hidden;
+  /* clip, not hidden: overflow-x hidden creates a scroll container and breaks sticky children */
+  overflow-x: clip;
 }
 
 code,
@@ -96,4 +97,10 @@ code {
 
 .animate-fade-in {
   animation: fade-in 0.3s ease-out forwards;
+}
+
+/* Booking page: a clear accent focus ring for every keyboard-reachable control. */
+.booking-surface :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--booking-focus, #4d7c0f);
+  outline-offset: 2px;
 }
