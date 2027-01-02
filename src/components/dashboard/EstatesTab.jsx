@@ -2,6 +2,7 @@
 import Toggle from './Toggle';
 import TagInput from './TagInput';
 import ImageUploadArea from './ImageUploadArea';
+import { uid } from '../../lib/dashboardHelpers';
 
 export default function EstatesTab({ biz, setNested, addItem, removeItem, uploadImage, accent, inp, lbl, card }) {
   return (
@@ -11,7 +12,7 @@ export default function EstatesTab({ biz, setNested, addItem, removeItem, upload
         <button
           type="button"
           onClick={() => addItem('estates', {
-            id: 'est-' + Date.now(),
+            id: uid('est-'),
             name: '',
             tagline: '',
             description: '',

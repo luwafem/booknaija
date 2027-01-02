@@ -1,4 +1,6 @@
 // src/components/dashboard/ProductsTab.jsx
+import { uid } from '../../lib/dashboardHelpers';
+
 export default function ProductsTab({
   biz,
   setNested,
@@ -22,7 +24,7 @@ export default function ProductsTab({
       return;
     }
     addItem('products', {
-      id: 'prod-' + Date.now(),
+      id: uid('prod-'),
       name: '',
       description: '',
       price: 0,

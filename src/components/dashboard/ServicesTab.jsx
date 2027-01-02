@@ -1,4 +1,6 @@
 // src/components/dashboard/ServicesTab.jsx
+import { uid } from '../../lib/dashboardHelpers';
+
 export default function ServicesTab({
   biz,
   setNested,
@@ -22,7 +24,7 @@ export default function ServicesTab({
       return;
     }
     addItem('services', {
-      id: 'svc-' + Date.now(),
+      id: uid('svc-'),
       name: '',
       description: '',
       price: 0,

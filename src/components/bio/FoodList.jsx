@@ -1,5 +1,10 @@
 import { useState } from 'react';
 import { onAccent, readableAccent } from './siteUtils';
+import DetailModal from '../ui/DetailModal';
+import Lightbox from '../ui/Lightbox';
+
+// Keep in sync with MAX_QUANTITY in netlify/functions/_utils/catalog-pricing.cjs.
+const MAX_QTY = 99;
 
 export default function FoodList({ food, selectedFood, foodVariants, onSelect, accent, location, theme }) {
   return (
@@ -22,11 +27,14 @@ export default function FoodList({ food, selectedFood, foodVariants, onSelect, a
 
 function FoodCard({ item, active, accent, existingVariant, onAdd, location, theme }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const isDark = theme === 'dark';
   const accentText = readableAccent(accent, isDark);
   const accentFillText = onAccent(accent);
   
-  const [tempQuantity, setTempQuantity] = useState(existingVariant?.quantity || 1);
+  const [tempQuantity, setTempQuantity] = useState(() =>
+    Math.min(MAX_QTY, Math.max(1, Math.floor(Number(existingVariant?.quantity) || 1)))
+  );
   const [tempAddons, setTempAddons] = useState(existingVariant?.addons || {});
 
   const seoAlt = location ? item.name + ' in ' + location : item.name;
@@ -147,171 +155,183 @@ function FoodCard({ item, active, accent, existingVariant, onAdd, location, them
         </div>
       </div>
 
-      {/* ─── PREMIUM CUSTOMIZE MODAL ─── */}
-      {isOpen && (
-        <div 
-          className="fixed inset-0 z-[100] flex flex-col sm:items-center sm:justify-center backdrop-blur-md" 
-          style={{ backgroundColor: isDark ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.5)' }}
-          onClick={() => setIsOpen(false)}
-        >
-          <div 
-            className={"w-full h-full sm:h-[88vh] sm:max-w-5xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:flex-row " + (isDark ? 'bg-zinc-950' : 'bg-white')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            
-            {/* ─── LEFT: IMAGE ─── */}
-            <div className="relative h-[35vh] sm:h-full sm:w-[45%] bg-black shrink-0 flex flex-col">
-              <button onClick={() => setIsOpen(false)} className="absolute top-4 left-4 sm:top-5 sm:left-5 z-20 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md text-white/80 hover:text-white flex items-center justify-center transition-all">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
-
-              <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden p-6 sm:p-8">
-                <img 
-                  src={item.image} 
-                  alt={seoAlt} 
-                  className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl transition-transform duration-500 hover:scale-105" 
-                  loading="lazy"
-                  decoding="async"
-                  style={{ imageRendering: 'auto' }}
-                />
-              </div>
-            </div>
-
-            {/* ─── RIGHT: DETAILS & ADDONS ─── */}
-            <div className="flex-1 flex flex-col min-h-0 overflow-hidden border-l-0 sm:border-l border-t sm:border-t-0" style={{ borderColor: accent + '15' }}>
-              
-              <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">
-                
-                <div>
-                  <h2 className={"text-2xl sm:text-3xl font-bold tracking-tight leading-tight " + (isDark ? 'text-white' : 'text-black')}>
-                    {item.name}
-                  </h2>
-                  {item.description && (
-                    <p className={"text-sm leading-relaxed mt-2 " + (isDark ? 'text-zinc-400' : 'text-gray-500')}>
-                      {item.description}
-                    </p>
-                  )}
-                </div>
-
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg self-start" style={{ backgroundColor: accent + '08' }}>
-                  <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: accentText }}>Starts at</span>
-                  <span className="text-base font-bold tabular-nums" style={{ color: accentText }}>{"\u20A6"}{item.price.toLocaleString()}</span>
-                </div>
-
-                {/* Addon Groups */}
-                {item.addons && item.addons.map((group) => (
-                  <div key={group.id} className="pt-2">
-                    <div className="flex items-center gap-2 mb-3 pb-2" style={{ borderBottom: "1px solid " + accent + '15' }}>
-                      <p className="text-xs font-bold tracking-[0.15em] uppercase" style={{ color: accentText }}>
-                        {group.label}
-                      </p>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded tracking-wide font-medium" style={{ 
-                        backgroundColor: group.type === 'single' ? (accent + '15') : accent + '08',
-                        color: group.type === 'single' ? accentText : (isDark ? '#a1a1aa' : '#71717a')
-                      }}>
-                        {group.type === 'single' ? 'Required' : 'Optional'}
-                      </span>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      {group.options.map((opt) => {
-                        const isSelected = group.type === 'single'
-                          ? tempAddons[group.id]?.name === opt.name
-                          : tempAddons[group.id]?.some((o) => o.name === opt.name);
-
-                        return (
-                          <div
-                            key={opt.name}
-                            onClick={() => handleAddonChange(group.id, opt, group.type)}
-                            className="flex justify-between items-center p-3.5 rounded-xl border cursor-pointer transition-all duration-200"
-                            style={{ 
-                              backgroundColor: isSelected ? accent + '15' : accent + '08',
-                              borderColor: isSelected ? 'transparent' : accent + '15',
-                              boxShadow: isSelected ? "inset 0 0 0 1px " + accent + "30" : 'none',
-                            }}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div 
-                                className="w-5 h-5 rounded-md flex items-center justify-center transition-all duration-200"
-                                style={{ 
-                                  backgroundColor: isSelected ? accent : 'transparent',
-                                  border: isSelected ? "1px solid " + accent : "1px solid " + accent + '15',
-                                }}
-                              >
-                                {isSelected && (
-                                  <svg className="w-3 h-3" style={{ color: accentFillText }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-                                )}
-                              </div>
-                              <span 
-                                className="text-sm font-medium" 
-                                style={{ color: isSelected ? (isDark ? '#ffffff' : '#111827') : accentText }}
-                              >
-                                {opt.name}
-                              </span>
-                            </div>
-                            {opt.price > 0 && (
-                              <span className={"text-sm tabular-nums " + (isSelected ? 'font-semibold' : '')} style={{ color: isSelected ? accentText : (isDark ? '#a1a1aa' : '#71717a') }}>
-                                +{"\u20A6"}{opt.price.toLocaleString()}
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-                
-                <div className="h-4" />
-              </div>
-
-              {/* Sticky Checkout Footer */}
-              <div 
-                className="shrink-0 p-4 sm:p-6 border-t flex flex-col gap-4"
-                style={{ 
-                  borderColor: accent + '15',
-                  backgroundColor: isDark ? '#09090b' : '#ffffff'
-                }}
+      {/* ─── CUSTOMIZE MODAL ─── */}
+      <DetailModal
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        theme={theme}
+        accent={accent}
+        images={item.image ? [item.image] : []}
+        onOpenLightbox={() => setIsLightboxOpen(true)}
+        imageAlt={seoAlt}
+        eyebrow="Menu item"
+        title={item.name}
+        footer={
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-4">
+              <div
+                className={`inline-flex items-center rounded-full border p-1 ${
+                  isDark ? 'border-white/10 bg-white/[0.03]' : 'border-zinc-200 bg-zinc-50'
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 rounded-xl px-1 py-1" style={{ backgroundColor: accent + '08' }}>
-                    <button 
-                      onClick={() => setTempQuantity(Math.max(1, tempQuantity - 1))} 
-                      className="w-8 h-8 flex items-center justify-center transition-colors rounded-lg"
-                      style={{ color: accentText }}
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" /></svg>
-                    </button>
-                    <span className={"w-6 text-center font-bold tabular-nums " + (isDark ? 'text-white' : 'text-black')}>{tempQuantity}</span>
-                    <button 
-                      onClick={() => setTempQuantity(tempQuantity + 1)} 
-                      className="w-8 h-8 flex items-center justify-center transition-colors rounded-lg"
-                      style={{ color: accentText }}
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-                    </button>
-                  </div>
-
-                  <div className="text-right">
-                    <div className="text-[10px] font-semibold tracking-widest uppercase mb-0.5" style={{ color: accentText }}>Total</div>
-                    <div className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
-                      {"\u20A6"}{calculatePrice().toLocaleString()}
-                    </div>
-                  </div>
-                </div>
-
                 <button
-                  onClick={handleSubmit}
-                  className="w-full py-3.5 sm:py-4 rounded-xl text-xs font-bold tracking-[0.12em] uppercase transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
-                  style={{ backgroundColor: accent, color: accentFillText }}
+                  type="button"
+                  onClick={() => setTempQuantity(Math.max(1, tempQuantity - 1))}
+                  disabled={tempQuantity <= 1}
+                  aria-label="Decrease quantity"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${
+                    isDark ? 'text-zinc-300 hover:bg-white/10' : 'text-zinc-700 hover:bg-white'
+                  }`}
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-                  Add to Order
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M20 12H4" />
+                  </svg>
+                </button>
+                <span
+                  className={`w-8 text-center text-sm font-semibold tabular-nums ${
+                    isDark ? 'text-white' : 'text-zinc-900'
+                  }`}
+                  aria-live="polite"
+                >
+                  {tempQuantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTempQuantity(Math.min(MAX_QTY, tempQuantity + 1))}
+                  disabled={tempQuantity >= MAX_QTY}
+                  aria-label="Increase quantity"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${
+                    isDark ? 'text-zinc-300 hover:bg-white/10' : 'text-zinc-700 hover:bg-white'
+                  }`}
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
                 </button>
               </div>
+
+              <div className="text-right">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Total</div>
+                <div className="text-2xl font-semibold tabular-nums" style={{ color: accentText }}>
+                  {"\u20A6"}{calculatePrice().toLocaleString()}
+                </div>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-xs font-bold uppercase tracking-[0.12em] transition-all hover:brightness-110 active:scale-[0.98]"
+              style={{ backgroundColor: accent, color: accentFillText }}
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add to order
+            </button>
           </div>
+        }
+      >
+        <div className="space-y-5 sm:space-y-6">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-xs font-medium text-zinc-500">Starts at</span>
+            <span className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl" style={{ color: accentText }}>
+              {"\u20A6"}{item.price.toLocaleString()}
+            </span>
+          </div>
+
+          {item.description && (
+            <p className={`text-sm leading-relaxed ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
+              {item.description}
+            </p>
+          )}
+
+          {item.addons && item.addons.map((group) => (
+            <div key={group.id} className={`border-t pt-5 ${isDark ? 'border-white/10' : 'border-zinc-200/80'}`}>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{group.label}</p>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${
+                    group.type === 'single'
+                      ? isDark
+                        ? 'border-white/15 text-zinc-300'
+                        : 'border-zinc-300 text-zinc-600'
+                      : isDark
+                        ? 'border-white/10 text-zinc-500'
+                        : 'border-zinc-200 text-zinc-400'
+                  }`}
+                >
+                  {group.type === 'single' ? 'Required' : 'Optional'}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {group.options.map((opt) => {
+                  const selected = group.type === 'single'
+                    ? tempAddons[group.id]?.name === opt.name
+                    : tempAddons[group.id]?.some((o) => o.name === opt.name);
+
+                  return (
+                    <button
+                      key={opt.name}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => handleAddonChange(group.id, opt, group.type)}
+                      className={`flex w-full items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-left transition-colors ${
+                        selected
+                          ? isDark
+                            ? 'border-white/20 bg-white/[0.06]'
+                            : 'border-zinc-300 bg-zinc-50'
+                          : isDark
+                            ? 'border-white/10 hover:border-white/20 hover:bg-white/[0.03]'
+                            : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50/60'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center border transition-colors ${
+                            group.type === 'single' ? 'rounded-full' : 'rounded-md'
+                          }`}
+                          style={
+                            selected
+                              ? { backgroundColor: accent, borderColor: accent, color: accentFillText }
+                              : { borderColor: isDark ? 'rgba(255,255,255,0.22)' : '#d4d4d8' }
+                          }
+                        >
+                          {selected && (
+                            <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                          )}
+                        </span>
+                        <span className={`truncate text-sm font-medium ${isDark ? 'text-zinc-100' : 'text-zinc-900'}`}>
+                          {opt.name}
+                        </span>
+                      </span>
+                      {opt.price > 0 && (
+                        <span className={`shrink-0 text-sm tabular-nums ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                          +{"\u20A6"}{opt.price.toLocaleString()}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
-      )}
+      </DetailModal>
+
+      <Lightbox
+        open={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        images={item.image ? [item.image] : []}
+        index={0}
+        alt={seoAlt}
+        eyebrow="Menu item"
+        title={item.name}
+        accent={accent}
+      />
     </>
   );
 }

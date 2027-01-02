@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { onAccent, readableAccent } from './siteUtils';
-
-const SCROLLBAR_HIDE_CSS = `.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}`;
+import DetailModal from '../ui/DetailModal';
+import Lightbox from '../ui/Lightbox';
 
 export default function CarList({ cars, selectedCar, onSelect, accent, location, theme }) {
   const isDark = theme === 'dark';
@@ -17,13 +17,19 @@ export default function CarList({ cars, selectedCar, onSelect, accent, location,
     setSortOrder('none');
   };
 
-  // Close sort dropdown when clicking outside
+  // Close sort dropdown when clicking outside or pressing Escape
   useEffect(() => {
+    if (!isSortOpen) return undefined;
     const handleClickOutside = () => setIsSortOpen(false);
-    if (isSortOpen) {
-      document.addEventListener('click', handleClickOutside);
-    }
-    return () => document.removeEventListener('click', handleClickOutside);
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsSortOpen(false);
+    };
+    document.addEventListener('click', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isSortOpen]);
 
   let displayedCars = cars;
@@ -48,11 +54,13 @@ export default function CarList({ cars, selectedCar, onSelect, accent, location,
     { value: 'desc', label: 'Price: High to Low' },
   ];
 
-  const dropdownBg = isDark 
-    ? 'bg-zinc-900 border-white/10 shadow-2xl shadow-black/50' 
-    : 'bg-white border-gray-100 shadow-2xl shadow-black/10';
-  const activeOpt = isDark ? 'bg-white/10 text-white' : 'bg-gray-100 text-gray-900';
-  const inactiveOpt = isDark ? 'text-zinc-400 hover:bg-white/5 hover:text-white' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900';
+  const dropdownBg = isDark
+    ? 'border-white/10 bg-zinc-900 shadow-xl shadow-black/40'
+    : 'border-zinc-200 bg-white shadow-xl shadow-zinc-900/10';
+  const activeOpt = isDark ? 'bg-white/10 text-white' : 'bg-zinc-100 text-zinc-900';
+  const inactiveOpt = isDark
+    ? 'text-zinc-400 hover:bg-white/[0.06] hover:text-white'
+    : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900';
 
   return (
     <div>
@@ -77,15 +85,17 @@ export default function CarList({ cars, selectedCar, onSelect, accent, location,
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setIsSortOpen(!isSortOpen); }}
+              aria-haspopup="menu"
+              aria-expanded={isSortOpen}
               className="px-5 py-2.5 text-[11px] font-semibold tracking-[0.1em] uppercase transition-all duration-300 rounded-full inline-flex items-center gap-2 hover:opacity-80"
               style={{ color: accentText }}
             >
               {getSortLabel()}
-              <svg 
-                className={`w-3 h-3 transition-transform duration-200 ${isSortOpen ? 'rotate-180' : ''}`} 
-                fill="none" 
-                viewBox="0 0 24 24" 
-                stroke="currentColor" 
+              <svg
+                className={`w-3 h-3 transition-transform duration-200 ${isSortOpen ? 'rotate-180' : ''}`}
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
                 strokeWidth={2.5}
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -93,23 +103,36 @@ export default function CarList({ cars, selectedCar, onSelect, accent, location,
             </button>
 
             {/* Dropdown Menu */}
-            <div 
-              className={`absolute top-full mt-2 left-1/2 -translate-x-1/2 rounded-xl border p-1.5 min-w-[200px] z-50 transition-all duration-200 origin-top ${
-                isSortOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 invisible'
+            <div
+              role="menu"
+              aria-label="Sort vehicles"
+              className={`absolute left-1/2 top-full z-40 mt-2 min-w-[210px] origin-top -translate-x-1/2 rounded-2xl border p-1.5 transition-all duration-200 ${
+                isSortOpen ? 'visible scale-100 opacity-100' : 'invisible scale-95 opacity-0'
               } ${dropdownBg}`}
               onClick={(e) => e.stopPropagation()}
             >
-              {sortOptions.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => { setSortOrder(opt.value); setIsSortOpen(false); }}
-                  className={`w-full text-left px-4 py-2.5 text-[11px] font-semibold tracking-[0.05em] rounded-lg transition-colors duration-200 ${
-                    sortOrder === opt.value ? activeOpt : inactiveOpt
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+              {sortOptions.map((opt) => {
+                const active = sortOrder === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    onClick={() => { setSortOrder(opt.value); setIsSortOpen(false); }}
+                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-medium transition-colors duration-200 ${
+                      active ? activeOpt : inactiveOpt
+                    }`}
+                  >
+                    {opt.label}
+                    {active && (
+                      <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -168,7 +191,6 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
   const accentText = readableAccent(accent, isDark);
   const accentFillText = onAccent(accent);
   const onWhiteAccent = readableAccent(accent, false, '#ffffff');
-  const lightboxAccent = readableAccent(accent, true);
   const images = car.images || [car.image];
   const isRent = car.type === 'rent';
 
@@ -274,240 +296,109 @@ function CarCard({ car, active, accent, onClick, location, theme }) {
         </div>
       </div>
 
-      {/* ─── PREMIUM DETAIL MODAL ─── */}
-      {isOpen && (
-        <div 
-          className="fixed inset-0 z-[100] flex flex-col sm:items-center sm:justify-center backdrop-blur-md" 
-          style={{ backgroundColor: isDark ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.5)' }}
-          onClick={() => setIsOpen(false)}
-        >
-          <div 
-            className={"w-full h-full sm:h-[88vh] sm:max-w-5xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:flex-row " + (isDark ? 'bg-zinc-950' : 'bg-white')}
-            onClick={(e) => e.stopPropagation()}
+      {/* ─── DETAIL MODAL ─── */}
+      <DetailModal
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        theme={theme}
+        accent={accent}
+        images={images}
+        imageIndex={currentImgIndex}
+        onImageIndexChange={setCurrentImgIndex}
+        onOpenLightbox={() => setIsLightboxOpen(true)}
+        imageAlt={seoAlt}
+        eyebrow={isRent ? 'Vehicle for rent' : 'Vehicle for sale'}
+        title={car.name}
+        badge={
+          <span
+            className="rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] shadow-sm"
+            style={{ color: onWhiteAccent }}
           >
-            
-            {/* ─── LEFT: IMAGE GALLERY ─── */}
-            <div className="relative h-[40vh] sm:h-full sm:w-[55%] bg-black shrink-0 flex flex-col">
-              <button onClick={() => setIsOpen(false)} className="absolute top-4 left-4 sm:top-5 sm:left-5 z-20 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md text-white/80 hover:text-white flex items-center justify-center transition-all">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
-
-              <div className="absolute top-4 right-4 sm:top-5 sm:right-5 z-20">
-                <span className="px-3 py-1.5 bg-white/90 text-[9px] font-bold tracking-[0.15em] uppercase rounded-full shadow-lg" style={{ color: onWhiteAccent }}>
-                  {isRent ? 'Rent' : 'Sale'}
-                </span>
+            {isRent ? 'For rent' : 'For sale'}
+          </span>
+        }
+        footer={
+          <>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+                {isRent ? 'Daily rate' : 'Asking price'}
               </div>
-
-              <div 
-                className="flex-1 min-h-0 flex items-center justify-center overflow-hidden cursor-zoom-in p-4" 
-                onClick={() => setIsLightboxOpen(true)}
-              >
-                <img 
-                  src={images[currentImgIndex]} 
-                  alt={seoAlt} 
-                  className="max-w-full max-h-full object-contain transition-transform duration-300 hover:scale-105 rounded-lg" 
-                  loading="lazy"
-                  decoding="async"
-                  style={{ imageRendering: 'auto' }}
-                />
-              </div>
-
-              {images.length > 1 && (
-                <>
-                  <button 
-                    onClick={() => setCurrentImgIndex((prev) => (prev - 1 + images.length) % images.length)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all backdrop-blur-sm z-10"
-                  >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
-                  </button>
-                  <button 
-                    onClick={() => setCurrentImgIndex((prev) => (prev + 1) % images.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all backdrop-blur-sm z-10"
-                  >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-                  </button>
-                </>
-              )}
-
-              {images.length > 1 && (
-                <div className="shrink-0 h-[60px] sm:h-[70px] flex items-center gap-2 px-4 border-t border-white/10 overflow-x-auto no-scrollbar">
-                  {images.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setCurrentImgIndex(idx)}
-                      className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden shrink-0 transition-all duration-300 opacity-40 hover:opacity-70"
-                      style={{ 
-                        opacity: idx === currentImgIndex ? '1' : undefined,
-                        outline: idx === currentImgIndex ? "2px solid " + accent : "2px solid transparent",
-                        outlineOffset: "2px"
-                      }}
-                    >
-                      <img 
-                        src={img} 
-                        className="w-full h-full object-cover" 
-                        alt="" 
-                        loading="lazy"
-                        decoding="async"
-                        style={{ imageRendering: 'auto' }} 
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* ─── RIGHT: DETAILS ─── */}
-            <div className="flex-1 flex flex-col min-h-0 overflow-hidden border-l-0 sm:border-l border-t sm:border-t-0" style={{ borderColor: accent + '15' }}>
-              
-              <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">
-                
-                <div className="flex items-start justify-between gap-4">
-                  <h2 className={"text-2xl sm:text-3xl font-bold tracking-tight leading-tight " + (isDark ? 'text-white' : 'text-black')}>
-                    {car.name}
-                  </h2>
-                </div>
-
-                {car.description && (
-                  <p className={"text-sm leading-relaxed " + (isDark ? 'text-zinc-400' : 'text-gray-500')}>
-                    {car.description}
-                  </p>
-                )}
-
-                <div>
-                  <h4 className="text-[10px] font-bold tracking-[0.2em] uppercase mb-4" style={{ color: accentText }}>
-                    Specifications
-                  </h4>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { label: isRent ? 'Daily Rate' : 'Price', value: isRent ? "\u20A6" + car.price.toLocaleString() : "\u20A6" + car.price.toLocaleString() },
-                      { label: 'Mileage', value: car.mileage },
-                      { label: 'Transmission', value: car.transmission },
-                      { label: 'Fuel', value: car.fuel },
-                      ...(car.year ? [{ label: 'Year', value: car.year }] : []),
-                    ].map((spec) => (
-                      <div 
-                        key={spec.label}
-                        className="p-4 rounded-xl border flex flex-col justify-center"
-                        style={{ backgroundColor: accent + '08', borderColor: accent + '15' }}
-                      >
-                        <span className="text-[9px] font-bold tracking-[0.2em] uppercase mb-1.5" style={{ color: accentText }}>
-                          {spec.label}
-                        </span>
-                        <span className={"text-base sm:text-lg font-bold tabular-nums " + (isDark ? 'text-white' : 'text-gray-900')}>
-                          {spec.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                
-                <div className="h-4" />
-              </div>
-
-              <div 
-                className="shrink-0 p-4 sm:p-6 border-t flex items-center justify-between gap-4"
-                style={{ 
-                  borderColor: accent + '15',
-                  backgroundColor: isDark ? '#09090b' : '#ffffff'
-                }}
-              >
-                <div className="min-w-0">
-                  <div className="text-[10px] font-semibold tracking-widest uppercase mb-0.5" style={{ color: accentText }}>
-                    {isRent ? 'Daily Rate' : 'Asking Price'}
-                  </div>
-                  <div className="text-2xl font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
-                    {"\u20A6"}{isRent ? car.price.toLocaleString() : (car.price / 1000).toFixed(0) + "k"}
-                  </div>
-                </div>
-                <button
-                  onClick={() => { onClick(car); setIsOpen(false); }}
-                  className="flex-1 sm:max-w-[240px] py-3.5 rounded-xl text-xs font-bold tracking-[0.12em] uppercase transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
-                  style={{ backgroundColor: accent, color: accentFillText }}
-                >
-                  {isRent ? 'Proceed to Book' : 'Book Viewing'}
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
-                </button>
+              <div className="text-xl font-semibold tabular-nums sm:text-2xl" style={{ color: accentText }}>
+                {"\u20A6"}{car.price.toLocaleString()}
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─── MINIMAL LIGHTBOX ─── */}
-      {isLightboxOpen && (
-        <div 
-          className="fixed inset-0 z-[110] bg-black flex flex-col"
-          onClick={() => setIsLightboxOpen(false)}
-        >
-          <div className="flex items-center justify-between px-5 py-4 relative z-10 flex-shrink-0" onClick={e => e.stopPropagation()}>
-            <button onClick={() => setIsLightboxOpen(false)} className="flex items-center gap-2 text-white/60 hover:text-white transition-colors">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
-              <span className="text-sm font-medium">Back</span>
+            <button
+              type="button"
+              onClick={() => {
+                onClick(car);
+                setIsOpen(false);
+              }}
+              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-xs font-bold uppercase tracking-[0.12em] transition-all hover:brightness-110 active:scale-[0.98] sm:flex-none sm:min-w-[210px]"
+              style={{ backgroundColor: accent, color: accentFillText }}
+            >
+              {isRent ? 'Proceed to book' : 'Book viewing'}
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+              </svg>
             </button>
-            <div className="flex items-center gap-2 text-white/50 text-xs font-medium tabular-nums">
-              <span style={{ color: lightboxAccent }}>{currentImgIndex + 1}</span>
-              <span>/</span>
-              <span>{images.length}</span>
-            </div>
+          </>
+        }
+      >
+        <div className="space-y-5 sm:space-y-6">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl" style={{ color: accentText }}>
+              {"\u20A6"}{car.price.toLocaleString()}
+            </span>
+            {isRent && <span className="text-sm font-medium text-zinc-500">/ day</span>}
           </div>
 
-          <div className="flex-1 flex items-center justify-center relative min-h-0 px-4" onClick={e => e.stopPropagation()}>
-            {images.length > 1 && (
-              <>
-                <button
-                  onClick={() => setCurrentImgIndex((prev) => (prev - 1 + images.length) % images.length)}
-                  className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-all rounded-full z-10"
-                >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
-                </button>
-                <button
-                  onClick={() => setCurrentImgIndex((prev) => (prev + 1) % images.length)}
-                  className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-all rounded-full z-10"
-                >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-                </button>
-              </>
-            )}
-            <div className="max-w-6xl w-full h-full flex items-center justify-center p-4 select-none">
-              <img 
-                src={images[currentImgIndex]} 
-                alt={seoAlt} 
-                className="max-w-full max-h-full object-contain rounded-lg" 
-                loading="lazy"
-                decoding="async"
-                draggable="false" 
-                style={{ imageRendering: 'auto' }} 
-              />
-            </div>
-          </div>
-
-          {images.length > 1 && (
-            <div className="flex-shrink-0 px-4 py-4 flex flex-col items-center gap-3 relative z-10" onClick={e => e.stopPropagation()}>
-              <div className="flex gap-2 overflow-x-auto max-w-full px-2 no-scrollbar">
-                {images.map((img, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentImgIndex(idx)}
-                    className={"flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 overflow-hidden rounded-xl transition-all duration-300 " + (idx === currentImgIndex ? 'opacity-100 scale-105' : 'opacity-30 hover:opacity-60')}
-                    style={{ border: idx === currentImgIndex ? "2px solid " + accent : "2px solid transparent" }}
-                  >
-                    <img 
-                      src={img} 
-                      alt="" 
-                      className="w-full h-full object-cover" 
-                      loading="lazy"
-                      decoding="async"
-                      draggable="false" 
-                      style={{ imageRendering: 'auto' }} 
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
+          {car.description && (
+            <p className={`text-sm leading-relaxed ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
+              {car.description}
+            </p>
           )}
-          <style>{SCROLLBAR_HIDE_CSS}</style>
+
+          <div className={`border-t pt-5 ${isDark ? 'border-white/10' : 'border-zinc-200/80'}`}>
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+              Specifications
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: 'Mileage', value: car.mileage || 'Not specified' },
+                { label: 'Transmission', value: car.transmission || 'Not specified' },
+                { label: 'Fuel', value: car.fuel || 'Not specified' },
+                ...(car.year ? [{ label: 'Year', value: car.year }] : []),
+              ].map((spec) => (
+                <div
+                  key={spec.label}
+                  className={`rounded-2xl border px-4 py-3.5 ${
+                    isDark ? 'border-white/10 bg-white/[0.03]' : 'border-zinc-200 bg-zinc-50/70'
+                  }`}
+                >
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+                    {spec.label}
+                  </span>
+                  <span className={`mt-1 block text-base font-semibold tabular-nums ${isDark ? 'text-zinc-100' : 'text-zinc-900'}`}>
+                    {spec.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-      )}
+      </DetailModal>
+
+      <Lightbox
+        open={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        images={images}
+        index={currentImgIndex}
+        onIndexChange={setCurrentImgIndex}
+        alt={seoAlt}
+        eyebrow={isRent ? 'Vehicle for rent' : 'Vehicle for sale'}
+        title={car.name}
+        accent={accent}
+      />
     </>
   );
 }

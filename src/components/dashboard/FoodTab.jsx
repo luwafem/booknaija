@@ -1,10 +1,10 @@
 // src/components/dashboard/FoodTab.jsx
-import { useRef } from 'react';
+import { uid } from '../../lib/dashboardHelpers';
 
 export default function FoodTab({ biz, setNested, addItem, removeItem, uploadImage, accent, inp, sel, lbl, card }) {
   // Helper functions for add-ons (these were originally inside the Dashboard component)
   const addAddonGroup = (foodId) => {
-    const newAddon = { id: 'a-' + Date.now(), label: '', type: 'single', options: [] };
+    const newAddon = { id: uid('a-'), label: '', type: 'single', options: [] };
     const food = biz.food.find(f => f.id === foodId);
     if (food) {
       const updatedAddons = [...(food.addons || []), newAddon];
@@ -35,7 +35,7 @@ export default function FoodTab({ biz, setNested, addItem, removeItem, uploadIma
     if (food) {
       const updatedAddons = (food.addons || []).map(a =>
         a.id === addonId
-          ? { ...a, options: [...(a.options || []), { id: 'opt-' + Date.now(), name: '', price: 0 }] }
+          ? { ...a, options: [...(a.options || []), { id: uid('opt-'), name: '', price: 0 }] }
           : a
       );
       setNested('food', foodId, { addons: updatedAddons });
@@ -72,7 +72,7 @@ export default function FoodTab({ biz, setNested, addItem, removeItem, uploadIma
         <h3 className="text-sm font-bold text-white tracking-tight">Menu Items</h3>
         <button
           type="button"
-          onClick={() => addItem('food', { id: 'food-' + Date.now(), name: '', description: '', price: 0, image: '', images: [], addons: [] })}
+          onClick={() => addItem('food', { id: uid('food-'), name: '', description: '', price: 0, image: '', images: [], addons: [] })}
           className="text-[10px] font-bold tracking-[0.15em] uppercase px-4 py-2 rounded-full transition-all duration-300 text-white hover:brightness-110"
           style={{ backgroundColor: accent }}
         >

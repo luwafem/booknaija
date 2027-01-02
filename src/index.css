@@ -104,3 +104,81 @@ code {
   outline: 2px solid var(--booking-focus, #4d7c0f);
   outline-offset: 2px;
 }
+
+/* Shared dialog surfaces (modals, lightboxes, pickers): one clear focus ring. */
+.dialog-surface :is(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring, #a1a1aa);
+  outline-offset: 2px;
+}
+
+/* Hide horizontal thumbnail scrollbars without losing scroll. */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-modal-fade {
+  animation: modal-fade 0.18s ease-out both;
+}
+
+.animate-modal-pop {
+  animation: modal-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheet-up {
+  animation: sheet-up 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sheet-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-sheet-right {
+  animation: sheet-in-right 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-modal-fade,
+  .animate-modal-pop,
+  .animate-sheet-up,
+  .animate-sheet-right {
+    animation: none;
+  }
+}

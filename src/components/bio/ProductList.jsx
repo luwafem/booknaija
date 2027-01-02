@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { onAccent, readableAccent } from './siteUtils';
-
-const SCROLLBAR_HIDE_CSS = `.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}`;
+import DetailModal from '../ui/DetailModal';
+import Lightbox from '../ui/Lightbox';
 
 const colorHexMap = {
   'red': '#ef4444', 'blue': '#3b82f6', 'green': '#22c55e', 
@@ -51,7 +51,6 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
   const isDark = theme === 'dark';
   const accentText = readableAccent(accent, isDark);
   const accentFillText = onAccent(accent);
-  const lightboxAccent = readableAccent(accent, true);
   
   const hasSizes = product.sizes && product.sizes.length > 0;
   const [selectedSize, setSelectedSize] = useState(hasSizes ? product.sizes[0] : null);
@@ -308,283 +307,155 @@ function ProductCard({ product, active, accent, onClick, location, theme }) {
         </div>
       </div>
 
-      {/* ─── PREMIUM DETAIL MODAL ─── */}
-      {isModalOpen && (
-        <div 
-          className="fixed inset-0 z-[100] flex flex-col sm:items-center sm:justify-center backdrop-blur-md" 
-          style={{ backgroundColor: isDark ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.5)' }}
-          onClick={() => setIsModalOpen(false)}
-        >
-          <div 
-            className={"w-full h-full sm:h-[88vh] sm:max-w-5xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:flex-row " + (isDark ? 'bg-zinc-950' : 'bg-white')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            
-            {/* ─── LEFT: IMAGE GALLERY ─── */}
-            <div className="relative h-[45vh] sm:h-full sm:w-[55%] bg-black shrink-0 flex flex-col">
-              <button onClick={() => setIsModalOpen(false)} className="absolute top-4 left-4 sm:top-5 sm:left-5 z-20 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md text-white/80 hover:text-white flex items-center justify-center transition-all">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
-
-              {hasDiscount && (
-                <div className="absolute top-4 right-4 sm:top-5 sm:right-5 z-20">
-                  <span className="px-3 py-1.5 bg-white/90 text-black text-[9px] font-bold tracking-[0.1em] uppercase rounded-full shadow-lg" style={{ color: '#dc2626' }}>
-                    -{discountPercentage}%
-                  </span>
-                </div>
-              )}
-
-              <div 
-                className="flex-1 min-h-0 flex items-center justify-center overflow-hidden cursor-zoom-in p-2" 
-                onClick={() => setIsLightboxOpen(true)}
-              >
-                <img 
-                  src={allImages[modalImgIdx]} 
-                  alt={seoAlt} 
-                  className="max-w-full max-h-full object-contain transition-transform duration-300 hover:scale-105" 
-                  loading="lazy"
-                  decoding="async"
-                  style={{ imageRendering: 'auto' }}
-                />
+      {/* ─── DETAIL MODAL ─── */}
+      <DetailModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        theme={theme}
+        accent={accent}
+        images={allImages}
+        imageIndex={modalImgIdx}
+        onImageIndexChange={setModalImgIdx}
+        onOpenLightbox={() => setIsLightboxOpen(true)}
+        imageAlt={seoAlt}
+        eyebrow={product.product_code || 'Product'}
+        title={product.name}
+        badge={
+          hasDiscount ? (
+            <span className="rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-red-600 shadow-sm">
+              -{discountPercentage}%
+            </span>
+          ) : null
+        }
+        footer={
+          <>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Total</div>
+              <div className="text-xl font-semibold tabular-nums sm:text-2xl" style={{ color: accentText }}>
+                {"\u20A6"}{discountPrice.toLocaleString()}
               </div>
-
-              {allImages.length > 1 && (
-                <>
-                  <button 
-                    onClick={() => setModalImgIdx((prev) => (prev - 1 + allImages.length) % allImages.length)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all backdrop-blur-sm z-10"
-                  >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
-                  </button>
-                  <button 
-                    onClick={() => setModalImgIdx((prev) => (prev + 1) % allImages.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all backdrop-blur-sm z-10"
-                  >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-                  </button>
-                </>
-              )}
-
-              {allImages.length > 1 && (
-                <div className="shrink-0 h-[60px] sm:h-[70px] flex items-center gap-2 px-4 border-t border-white/10 overflow-x-auto no-scrollbar">
-                  {allImages.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setModalImgIdx(idx)}
-                      className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-lg overflow-hidden shrink-0 transition-all duration-300 opacity-40 hover:opacity-70"
-                      style={{ 
-                        opacity: idx === modalImgIdx ? '1' : undefined,
-                        outline: idx === modalImgIdx ? "2px solid " + accent : "2px solid transparent",
-                        outlineOffset: "2px"
-                      }}
-                    >
-                      <img 
-                        src={img} 
-                        className="w-full h-full object-cover" 
-                        alt="" 
-                        loading="lazy"
-                        decoding="async"
-                        style={{ imageRendering: 'auto' }} 
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
-
-            {/* ─── RIGHT: PRODUCT DETAILS ─── */}
-            <div 
-              className="flex-1 flex flex-col min-h-0 overflow-hidden border-l-0 sm:border-l border-t sm:border-t-0"
-              style={{ borderColor: accent + '15' }}
+            <button
+              type="button"
+              onClick={handleModalAdd}
+              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-6 text-xs font-bold uppercase tracking-[0.12em] transition-all hover:brightness-110 active:scale-[0.98] sm:flex-none sm:min-w-[210px]"
+              style={{ backgroundColor: accent, color: accentFillText }}
             >
-              
-              <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">
-                
-                <div>
-                  <div className="flex items-center gap-3 mb-2">
-                    {product.product_code && (
-                      <span 
-                        className="px-2 py-0.5 text-[9px] font-mono tracking-wider rounded"
-                        style={{ 
-                          backgroundColor: accent + '08', 
-                          color: isDark ? '#71717a' : '#a1a1aa' 
-                        }}
-                      >
-                        {product.product_code}
-                      </span>
-                    )}
-                  </div>
-                  <h2 className={"text-2xl sm:text-3xl font-bold tracking-tight leading-tight " + (isDark ? 'text-white' : 'text-black')}>
-                    {product.name}
-                  </h2>
-                </div>
-
-                <div className="flex items-baseline gap-3">
-                  <span className="text-3xl font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
-                    {"\u20A6"}{discountPrice.toLocaleString()}
-                  </span>
-                  {hasDiscount && (
-                    <span className={"text-base line-through tabular-nums " + (isDark ? 'text-zinc-600' : 'text-gray-400')}>
-                      {"\u20A6"}{originalPrice.toLocaleString()}
-                    </span>
-                  )}
-                </div>
-
-                {(hasSizes || hasColors) && (
-                  <div className="space-y-4 pt-2">
-                    {hasSizes && (
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span className={"text-xs font-semibold tracking-widest uppercase w-12 " + (isDark ? 'text-zinc-500' : 'text-gray-400')}>Size</span>
-                        <div className="flex flex-wrap gap-2">
-                          {product.sizes.map((size) => (
-                            <button
-                              key={size}
-                              onClick={(e) => { e.stopPropagation(); setSelectedSize(size); }}
-                              className="rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer px-3.5 py-2"
-                              style={sizeButtonStyle(size)}
-                            >
-                              {size}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {hasColors && (
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span className={"text-xs font-semibold tracking-widest uppercase w-12 " + (isDark ? 'text-zinc-500' : 'text-gray-400')}>Color</span>
-                        <div className="flex flex-wrap gap-2.5">
-                          {product.colors.map((color) => (
-                            <button
-                              key={color}
-                              onClick={(e) => { e.stopPropagation(); setSelectedColor(color); }}
-                              title={color} 
-                              className="rounded-full transition-all duration-200 cursor-pointer hover:scale-110"
-                              style={{
-                                ...colorButtonStyle(color),
-                                width: '26px',
-                                height: '26px',
-                              }}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {product.description && (
-                  <div className="pt-2">
-                    <p className={"text-sm leading-relaxed " + (isDark ? 'text-zinc-400' : 'text-gray-500')}>
-                      {product.description}
-                    </p>
-                  </div>
-                )}
-                
-                <div className="h-4" />
-              </div>
-
-              <div 
-                className="shrink-0 p-4 sm:p-6 border-t flex items-center gap-4"
-                style={{ 
-                  borderColor: accent + '15',
-                  backgroundColor: isDark ? '#09090b' : '#ffffff'
-                }}
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs mb-0.5 font-medium" style={{ color: accentText }}>Total</div>
-                  <div className="text-xl font-bold tracking-tight tabular-nums" style={{ color: accentText }}>
-                    {"\u20A6"}{discountPrice.toLocaleString()}
-                  </div>
-                </div>
-                <button
-                  onClick={handleModalAdd}
-                  className="flex-1 sm:max-w-[220px] py-3.5 rounded-xl text-xs font-bold tracking-[0.12em] uppercase transition-all duration-300 hover:brightness-110 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
-                  style={{ backgroundColor: accent, color: accentFillText }}
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-                  Add to Cart
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─── MINIMAL LIGHTBOX ─── */}
-      {isLightboxOpen && (
-        <div 
-          className="fixed inset-0 z-[110] bg-black flex flex-col"
-          onClick={() => setIsLightboxOpen(false)}
-        >
-          <div className="flex items-center justify-between px-5 py-4 relative z-10 flex-shrink-0" onClick={e => e.stopPropagation()}>
-            <button onClick={() => setIsLightboxOpen(false)} className="flex items-center gap-2 text-white/60 hover:text-white transition-colors">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
-              <span className="text-sm font-medium">Back</span>
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add to cart
             </button>
-            <div className="flex items-center gap-2 text-white/50 text-xs font-medium tabular-nums">
-              <span style={{ color: lightboxAccent }}>{modalImgIdx + 1}</span>
-              <span>/</span>
-              <span>{allImages.length}</span>
-            </div>
-          </div>
-
-          <div className="flex-1 flex items-center justify-center relative min-h-0 px-4" onClick={e => e.stopPropagation()}>
-            {allImages.length > 1 && (
-              <>
-                <button
-                  onClick={() => setModalImgIdx((prev) => (prev - 1 + allImages.length) % allImages.length)}
-                  className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-all rounded-full z-10"
-                >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
-                </button>
-                <button
-                  onClick={() => setModalImgIdx((prev) => (prev + 1) % allImages.length)}
-                  className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-all rounded-full z-10"
-                >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-                </button>
-              </>
+          </>
+        }
+      >
+        <div className="space-y-5 sm:space-y-6">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span
+              className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl"
+              style={{ color: accentText }}
+            >
+              {"\u20A6"}{discountPrice.toLocaleString()}
+            </span>
+            {hasDiscount && (
+              <span className={`text-base tabular-nums line-through ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                {"\u20A6"}{originalPrice.toLocaleString()}
+              </span>
             )}
-            <div className="max-w-6xl w-full h-full flex items-center justify-center p-4 select-none">
-              <img 
-                src={allImages[modalImgIdx]} 
-                alt={seoAlt} 
-                className="max-w-full max-h-full object-contain rounded-lg" 
-                loading="lazy"
-                decoding="async"
-                draggable="false" 
-                style={{ imageRendering: 'auto' }} 
-              />
-            </div>
           </div>
 
-          {allImages.length > 1 && (
-            <div className="flex-shrink-0 px-4 py-4 flex flex-col items-center gap-3 relative z-10" onClick={e => e.stopPropagation()}>
-              <div className="flex gap-2 overflow-x-auto max-w-full px-2 no-scrollbar">
-                {allImages.map((img, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setModalImgIdx(idx)}
-                    className={"flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 overflow-hidden rounded-xl transition-all duration-300 " + (idx === modalImgIdx ? 'opacity-100 scale-105' : 'opacity-30 hover:opacity-60')}
-                    style={{ border: idx === modalImgIdx ? "2px solid " + accent : "2px solid transparent" }}
-                  >
-                    <img 
-                      src={img} 
-                      alt="" 
-                      className="w-full h-full object-cover" 
-                      loading="lazy"
-                      decoding="async"
-                      draggable="false" 
-                      style={{ imageRendering: 'auto' }} 
-                    />
-                  </button>
-                ))}
-              </div>
+          {(hasSizes || hasColors) && (
+            <div className={`space-y-4 border-t pt-5 ${isDark ? 'border-white/10' : 'border-zinc-200/80'}`}>
+              {hasSizes && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="w-12 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+                    Size
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {product.sizes.map((size) => {
+                      const selected = selectedSize === size;
+                      return (
+                        <button
+                          key={size}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedSize(size);
+                          }}
+                          className="inline-flex min-w-[44px] items-center justify-center rounded-full border px-4 py-2 text-xs font-semibold transition-colors"
+                          style={
+                            selected
+                              ? { backgroundColor: accent, borderColor: accent, color: accentFillText }
+                              : {
+                                  borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#e4e4e7',
+                                  color: isDark ? '#d4d4d8' : '#3f3f46',
+                                }
+                          }
+                        >
+                          {size}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {hasColors && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="w-12 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+                    Color
+                  </span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {product.colors.map((color) => {
+                      const selected = selectedColor === color;
+                      return (
+                        <button
+                          key={color}
+                          type="button"
+                          title={color}
+                          aria-label={`Color: ${color}`}
+                          aria-pressed={selected}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedColor(color);
+                          }}
+                          className="h-8 w-8 rounded-full transition-transform hover:scale-105"
+                          style={{
+                            backgroundColor: resolveColor(color, isDark),
+                            boxShadow: selected
+                              ? `0 0 0 2px ${isDark ? '#18181b' : '#ffffff'}, 0 0 0 4px ${accent}`
+                              : `0 0 0 1px ${isDark ? 'rgba(255,255,255,0.18)' : 'rgba(24,24,27,0.14)'}`,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
-          <style>{SCROLLBAR_HIDE_CSS}</style>
+
+          {product.description && (
+            <div className={`border-t pt-5 ${isDark ? 'border-white/10' : 'border-zinc-200/80'}`}>
+              <p className={`text-sm leading-relaxed ${isDark ? 'text-zinc-400' : 'text-zinc-600'}`}>
+                {product.description}
+              </p>
+            </div>
+          )}
         </div>
-      )}
+      </DetailModal>
+
+      <Lightbox
+        open={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        images={allImages}
+        index={modalImgIdx}
+        onIndexChange={setModalImgIdx}
+        alt={seoAlt}
+        eyebrow={product.product_code || 'Product'}
+        title={product.name}
+        accent={accent}
+      />
     </>
   );
 }

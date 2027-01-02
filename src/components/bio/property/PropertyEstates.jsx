@@ -1,31 +1,12 @@
 // PropertyEstates.jsx - COMPLETE FILE
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Lightbox from '../../ui/Lightbox';
 
 export default function PropertyEstates({ biz, accent, isDark, onSelectProperty }) {
   const estates = biz.estates || [];
   const whatsappBase = biz.whatsapp ? `https://wa.me/234${biz.whatsapp.replace(/^0/, '')}` : null;
 
   const [lightbox, setLightbox] = useState({ isOpen: false, images: [], currentIndex: 0, name: '' });
-  const [touchStart, setTouchStart] = useState(null);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (!lightbox.isOpen) return;
-      if (e.key === 'Escape') setLightbox(prev => ({ ...prev, isOpen: false }));
-      if (e.key === 'ArrowRight') setLightbox(prev => ({ ...prev, currentIndex: (prev.currentIndex + 1) % prev.images.length }));
-      if (e.key === 'ArrowLeft') setLightbox(prev => ({ ...prev, currentIndex: (prev.currentIndex - 1 + prev.images.length) % prev.images.length }));
-    };
-    if (lightbox.isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [lightbox.isOpen, lightbox.images.length]);
 
   const openLightbox = (images, startIndex = 0, name = '') => {
     if (!images || images.length === 0) return;
@@ -33,18 +14,6 @@ export default function PropertyEstates({ biz, accent, isDark, onSelectProperty 
   };
 
   const closeLightbox = () => setLightbox(prev => ({ ...prev, isOpen: false }));
-
-  // Mobile swipe handling for lightbox
-  const handleTouchStart = (e) => setTouchStart(e.targetTouches[0].clientX);
-  const handleTouchEnd = (e) => {
-    if (touchStart === null || lightbox.images.length <= 1) return;
-    const diff = touchStart - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) setLightbox(prev => ({ ...prev, currentIndex: (prev.currentIndex + 1) % prev.images.length }));
-      else setLightbox(prev => ({ ...prev, currentIndex: (prev.currentIndex - 1 + prev.images.length) % prev.images.length }));
-    }
-    setTouchStart(null);
-  };
 
   const getGalleryImages = (estate) => {
     let imgs = [];
@@ -488,83 +457,17 @@ export default function PropertyEstates({ biz, accent, isDark, onSelectProperty 
         </div>
       </div>
 
-      {lightbox.isOpen && (
-        <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-sm flex flex-col" onClick={closeLightbox}>
-          <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 relative z-10 flex-shrink-0" onClick={e => e.stopPropagation()}>
-            <h4 className="text-white text-sm sm:text-base font-medium tracking-tight truncate pr-4">
-              {lightbox.name}
-            </h4>
-            <button
-              onClick={closeLightbox}
-              className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-colors flex-shrink-0 rounded-full"
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          <div 
-            className="flex-1 flex items-center justify-center relative min-h-0 px-1 sm:px-4 md:px-16" 
-            onClick={e => e.stopPropagation()}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            {lightbox.images.length > 1 && (
-              <button
-                onClick={() => setLightbox(prev => ({ ...prev, currentIndex: (prev.currentIndex - 1 + prev.images.length) % prev.images.length }))}
-                className="hidden sm:flex absolute left-1 sm:left-3 md:left-6 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-colors z-10 rounded-full"
-              >
-                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-            )}
-
-            <div className="max-w-5xl w-full h-full flex items-center justify-center p-2 sm:p-4 select-none">
-              <img
-                src={lightbox.images[lightbox.currentIndex]}
-                alt={`${lightbox.name} ${lightbox.currentIndex + 1}`}
-                className="max-w-full max-h-full object-contain rounded-sm"
-                draggable={false}
-                style={{ imageRendering: 'auto' }}
-              />
-            </div>
-
-            {lightbox.images.length > 1 && (
-              <button
-                onClick={() => setLightbox(prev => ({ ...prev, currentIndex: (prev.currentIndex + 1) % prev.images.length }))}
-                className="hidden sm:flex absolute right-1 sm:right-3 md:right-6 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-colors z-10 rounded-full"
-              >
-                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            )}
-          </div>
-
-          <div className="flex-shrink-0 px-4 py-3 sm:px-6 sm:py-4 flex flex-col items-center gap-2.5 relative z-10" onClick={e => e.stopPropagation()}>
-            <p className="text-white/50 text-[11px] font-medium tabular-nums">
-              {lightbox.currentIndex + 1} / {lightbox.images.length}
-            </p>
-            {lightbox.images.length > 1 && (
-              <div className="flex gap-1.5 sm:gap-2 overflow-x-auto max-w-full pb-1 px-1 no-scrollbar">
-                {lightbox.images.map((img, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setLightbox(prev => ({ ...prev, currentIndex: idx }))}
-                    className={`flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 md:w-[4.5rem] md:h-[4.5rem] overflow-hidden border-2 transition-all duration-200 rounded-lg ${
-                      idx === lightbox.currentIndex ? 'border-white opacity-100 scale-105' : 'border-transparent opacity-35 hover:opacity-70'
-                    }`}
-                  >
-                    <img src={img} alt="" className="w-full h-full object-cover" draggable={false} />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <Lightbox
+        open={lightbox.isOpen}
+        onClose={closeLightbox}
+        images={lightbox.images}
+        index={lightbox.currentIndex}
+        onIndexChange={(idx) => setLightbox(prev => ({ ...prev, currentIndex: idx }))}
+        title={lightbox.name}
+        eyebrow="Property gallery"
+        alt={lightbox.name}
+        accent={accent}
+      />
     </section>
   );
 }

@@ -105,6 +105,14 @@ exports.handler = async function (event) {
       return { statusCode: 404, body: JSON.stringify({ error: 'Booking not found' }) };
     }
 
+    // Verifying twice should be a no-op (no duplicate calendar events).
+    if (booking.status === 'verified') {
+      return {
+        statusCode: 200,
+        body: JSON.stringify({ success: true, message: 'Booking already verified' }),
+      };
+    }
+
     // 2. Update status to verified
     const { error: updateError } = await supabase
       .from('offline_bookings')
@@ -125,7 +133,12 @@ exports.handler = async function (event) {
       .eq('slug', slug)
       .single();
 
-    if (biz && biz.calendar_id && booking.booking_date && booking.booking_time && booking.order_type === 'service') {
+    const hasValidSlot =
+      typeof booking.booking_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(booking.booking_date) &&
+      typeof booking.booking_time === 'string' && /^\d{2}:\d{2}$/.test(booking.booking_time);
+    const needsCalendar = booking.order_type === 'service' || booking.order_type === 'car_viewing';
+
+    if (biz && biz.calendar_id && hasValidSlot && needsCalendar) {
       try {
         const googleClientEmail = process.env.GOOGLE_CLIENT_EMAIL;
         let privateKey = process.env.GOOGLE_PRIVATE_KEY;
@@ -156,7 +169,7 @@ exports.handler = async function (event) {
           calendarId: biz.calendar_id,
           requestBody: {
             summary: `${booking.order_summary} · ${booking.customer_name}`,
-            description: `Phone: ${booking.customer_phone}\nEmail: ${booking.customer_email}\nType: Offline Bank Transfer\nAmount: ₦${booking.amount / (booking.amount > 10000 ? 1 : 100)}`,
+            description: `Phone: ${booking.customer_phone}\nEmail: ${booking.customer_email}\nType: Offline Bank Transfer\nAmount: ₦${Number(booking.amount || 0).toLocaleString()}`,
             start: { dateTime: `${booking.booking_date}T${booking.booking_time}:00`, timeZone: 'Africa/Lagos' },
             end: { dateTime: `${booking.booking_date}T${endTime}:00`, timeZone: 'Africa/Lagos' },
             reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 60 }] },

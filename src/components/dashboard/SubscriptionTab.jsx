@@ -1,6 +1,7 @@
 // src/components/dashboard/SubscriptionTab.jsx
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useDialogs } from '../ui/dialogContext';
 
 export default function SubscriptionTab({
   biz,
@@ -20,6 +21,7 @@ export default function SubscriptionTab({
   onGoAdFree = () => {},
 }) {
   const queryClient = useQueryClient(); // 👈 ADD
+  const { confirm } = useDialogs();
   const [showHistory, setShowHistory] = useState(false);
 
   // Use parent props for status – do NOT recompute here
@@ -211,10 +213,14 @@ export default function SubscriptionTab({
           ) : (
             <button
               type="button"
-              onClick={() => {
-                if (confirm('Extend your subscription by 30 days for ₦2,500?')) {
-                  handlePaySubscription();
-                }
+              onClick={async () => {
+                const confirmed = await confirm({
+                  title: 'Extend your subscription?',
+                  description: 'Add 30 days to your subscription for ₦2,500.',
+                  confirmLabel: 'Continue to payment',
+                  tone: 'primary',
+                });
+                if (confirmed) handlePaySubscription();
               }}
               disabled={subLoading}
               className="w-full bg-white/[0.06] border border-white/[0.06] text-white font-bold py-3.5 rounded-full hover:bg-white/[0.10] transition-all duration-300 active:scale-[0.98] disabled:opacity-50 text-[11px] tracking-[0.15em] uppercase"

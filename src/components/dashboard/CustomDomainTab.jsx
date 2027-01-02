@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { getCsrfToken } from '../../lib/csrf';
+import { useDialogs } from '../ui/dialogContext';
 
 export default function CustomDomainTab({ biz, accent, inp, lbl, card, onRefresh }) {
+  const { confirm } = useDialogs();
   const [domain, setDomain] = useState(biz.custom_domain || '');
   const [status, setStatus] = useState(biz.custom_domain_status || 'none');
   const [notes, setNotes] = useState(biz.custom_domain_notes || '');
@@ -42,7 +44,13 @@ export default function CustomDomainTab({ biz, accent, inp, lbl, card, onRefresh
   };
 
   const handleRemove = async () => {
-    if (!confirm('Remove custom domain? This will disconnect your domain.')) return;
+    const confirmed = await confirm({
+      title: 'Remove custom domain?',
+      description: 'This will disconnect your domain from your storefront.',
+      confirmLabel: 'Remove domain',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     setLoading(true);
     try {
       const res = await fetch('/.netlify/functions/business-domain', {

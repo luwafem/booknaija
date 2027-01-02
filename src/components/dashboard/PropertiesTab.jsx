@@ -1,5 +1,6 @@
 // src/components/dashboard/PropertiesTab.jsx
 import TagInput from './TagInput';
+import { uid } from '../../lib/dashboardHelpers';
 
 export default function PropertiesTab({ biz, setNested, addItem, removeItem, uploadImage, accent, inp, sel, lbl, card }) {
   return (
@@ -9,7 +10,7 @@ export default function PropertiesTab({ biz, setNested, addItem, removeItem, upl
         <button
           type="button"
           onClick={() => addItem('properties', {
-            id: 'prop-' + Date.now(),
+            id: uid('prop-'),
             name: '',
             location: '',
             type: 'rent',

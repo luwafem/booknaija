@@ -7,6 +7,9 @@ import { formatWhatsAppNumber, onAccent, readableAccent } from './bio/siteUtils'
 const CLOUD_NAME = 'deexaiik4';
 const UPLOAD_PRESET = 'BizUploads';
 
+// Keep in sync with MAX_QUANTITY in netlify/functions/_utils/catalog-pricing.cjs.
+const MAX_ITEM_QTY = 99;
+
 export default function BookingForm({
   biz,
   selectedId,
@@ -88,7 +91,7 @@ export default function BookingForm({
   function updateProductQty(productId, delta) {
     setProductQuantities(prev => {
       const current = prev[productId] || 1;
-      const nextVal = Math.max(1, current + delta);
+      const nextVal = Math.min(MAX_ITEM_QTY, Math.max(1, current + delta));
       if (nextVal === current) return prev;
       return { ...prev, [productId]: nextVal };
     });
@@ -97,7 +100,7 @@ export default function BookingForm({
   // --- HANDLE PROOF UPLOAD ---
   const handleProofUpload = () => {
     if (!window.cloudinary) {
-      alert('Image upload widget is still loading, please wait a moment.');
+      setErr('Image upload widget is still loading, please try again in a moment.');
       return;
     }
     const widget = window.cloudinary.createUploadWidget(
@@ -156,12 +159,15 @@ export default function BookingForm({
   const totalAmount = useMemo(() => {
     if (isCar) {
       if (isRental && rentalStart && rentalEnd) {
-        const start = new Date(rentalStart);
-        const end = new Date(rentalEnd);
-        const diffTime = Math.abs(end - start);
-        let diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        if (diffDays < 1) diffDays = 1;
-        return selectedCar.price * diffDays;
+        const start = new Date(rentalStart + 'T00:00:00Z');
+        const end = new Date(rentalEnd + 'T00:00:00Z');
+        const diffTime = end - start;
+        if (Number.isFinite(diffTime) && diffTime > 0) {
+          let diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          if (diffDays < 1) diffDays = 1;
+          return selectedCar.price * diffDays;
+        }
+        return selectedCar.price;
       } else if (isSale) {
         return 5000;
       }
@@ -261,7 +267,18 @@ export default function BookingForm({
   async function pay(e) {
     e.preventDefault();
     if (!hasSelection) return;
-    
+
+    if (isRental) {
+      if (!rentalStart || !rentalEnd) {
+        setErr('Please choose your pick-up and return dates.');
+        return;
+      }
+      if (new Date(rentalEnd + 'T00:00:00Z') <= new Date(rentalStart + 'T00:00:00Z')) {
+        setErr('Return date must be after the pick-up date.');
+        return;
+      }
+    }
+
     // --- OFFLINE FLOW ---
     if (paymentMethod === 'offline') {
       if (!proofImage) {
@@ -289,7 +306,11 @@ export default function BookingForm({
             items: { 
                products: isProduct ? selectedPrds.map(p => ({ ...p, qty: productQuantities[p.id]||1 })) : [],
                food: isFood ? selectedFd.map(f => ({ ...f, ...foodVariants[f.id] })) : [],
-               car: isCar ? selectedCar : null,
+               car: isCar ? {
+                 ...selectedCar,
+                 startDate: isRental ? rentalStart : null,
+                 endDate: isRental ? rentalEnd : null,
+               } : null,
                service: svc
             },
             summary: itemNames
@@ -940,8 +961,13 @@ export default function BookingForm({
                       <button
                         type="button"
                         onClick={() => updateProductQty(p.id, 1)}
+                        disabled={qty >= MAX_ITEM_QTY}
                         aria-label={`Increase quantity of ${p.name}`}
-                        className={`w-8 h-8 flex items-center justify-center transition-colors ${isDark ? 'text-zinc-300 hover:bg-white/10 hover:text-white' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'}`}
+                        className={`w-8 h-8 flex items-center justify-center transition-colors ${
+                          qty >= MAX_ITEM_QTY
+                            ? (isDark ? 'text-zinc-600 cursor-not-allowed' : 'text-zinc-300 cursor-not-allowed')
+                            : (isDark ? 'text-zinc-300 hover:bg-white/10 hover:text-white' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900')
+                        }`}
                       >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -1150,11 +1176,24 @@ export default function BookingForm({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="rental-start" className={labelStyle}>Pick-up Date</label>
-              <input id="rental-start" required type="date" value={rentalStart} onChange={(e) => setRentalStart(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
+              <input
+                id="rental-start"
+                required
+                type="date"
+                value={rentalStart}
+                onChange={(e) => {
+                  const nextStart = e.target.value;
+                  setRentalStart(nextStart);
+                  // A return date on or before the new pick-up date is invalid.
+                  if (rentalEnd && nextStart && rentalEnd <= nextStart) setRentalEnd('');
+                }}
+                className={inputBase}
+                style={{ colorScheme: isDark ? 'dark' : 'light' }}
+              />
             </div>
             <div>
               <label htmlFor="rental-end" className={labelStyle}>Return Date</label>
-              <input id="rental-end" required type="date" value={rentalEnd} onChange={(e) => setRentalEnd(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
+              <input id="rental-end" required type="date" value={rentalEnd} min={rentalStart || undefined} onChange={(e) => setRentalEnd(e.target.value)} className={inputBase} style={{ colorScheme: isDark ? 'dark' : 'light' }} />
             </div>
           </div>
         )}

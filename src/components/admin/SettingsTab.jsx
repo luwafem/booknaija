@@ -1,6 +1,7 @@
 // src/components/admin/SettingsTab.jsx
 import { useState, useEffect } from 'react';
 import { optimizeImage } from '../../lib/utils'; // ✅ Fixed path
+import { useDialogs } from '../ui/dialogContext';
 
 const ALL_BUSINESS_TYPES = [
   'Lash Artist', 'Hair Stylist', 'Makeup Artist', 'Nail Technician',
@@ -20,6 +21,7 @@ export default function SettingsTab({
   handleManualPayment,
   manualLoading,
 }) {
+  const { notice } = useDialogs();
   // ─── Load Cloudinary widget script ───
   useEffect(() => {
     if (!window.cloudinary) {
@@ -95,7 +97,7 @@ export default function SettingsTab({
   // ─── Handle hero image upload via Cloudinary ───
   const handleHeroImageUpload = () => {
     if (!window.cloudinary) {
-      alert('Image upload widget is still loading, please wait a moment.');
+      notice({ title: 'Uploader still loading', description: 'The image uploader is still loading. Please try again in a moment.', tone: 'info' });
       return;
     }
     const widget = window.cloudinary.createUploadWidget(

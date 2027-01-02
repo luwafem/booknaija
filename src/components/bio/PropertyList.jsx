@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { onAccent, readableAccent } from './siteUtils';
+import DetailModal from '../ui/DetailModal';
+import Lightbox from '../ui/Lightbox';
 
 export default function PropertyList({ properties, selectedProperty, onSelect, accent }) {
   // Separate Rentals and Sales
@@ -62,8 +65,10 @@ function PropertyCard({ property, active, accent, onClick }) {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false); 
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   
-  const images = property.images || [property.image];
+  const images = (property.images && property.images.length ? property.images : property.image ? [property.image] : []).filter(Boolean);
   const isRent = property.type === 'rent';
+  const accentText = readableAccent(accent, true);
+  const accentFillText = onAccent(accent);
   
   // Badge Colors
   const badgeColor = isRent 
@@ -130,138 +135,101 @@ function PropertyCard({ property, active, accent, onClick }) {
         </div>
       </div>
 
-      {/* --- DETAILS MODAL (SAME LAYOUT AS CARS) --- */}
-      {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-6">
-          <div className="bg-[#0a0a0a] w-full h-full sm:h-auto sm:max-w-4xl sm:rounded-3xl overflow-hidden shadow-2xl border border-white/5 max-h-[90vh] flex flex-col animate-slide-up">
-            
-            {/* HEADER */}
-            <div className="flex justify-between items-center px-6 py-4 border-b border-white/[0.04] bg-[#0a0a0a] shrink-0">
-              <span className="text-[10px] text-stone-500 uppercase tracking-[0.2em] font-bold">Property Details</span>
-              <button 
-                onClick={() => setIsOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-stone-400 hover:text-white transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
-            </div>
-
-            {/* SCROLLABLE CONTENT */}
-            <div className="overflow-y-auto flex-1 bg-[#0a0a0a]">
-              
-              {/* IMAGE SECTION (Full Width) */}
-              <div className="relative aspect-video bg-black group cursor-pointer" onClick={() => setIsLightboxOpen(true)}>
-                <img 
-                  src={images[currentImgIndex]} 
-                  alt={property.name} 
-                  className="w-full h-full object-cover"
-                />
-                 {/* Expand Hint */}
-                 <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <div className="bg-black/50 backdrop-blur-md rounded-full p-3 text-white border border-white/10">
-                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v-3m3 3h-3" /></svg>
-                  </div>
+      {/* --- DETAIL MODAL --- */}
+      <DetailModal
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        theme="dark"
+        accent={accent}
+        images={images}
+        imageIndex={currentImgIndex}
+        onImageIndexChange={setCurrentImgIndex}
+        onOpenLightbox={() => setIsLightboxOpen(true)}
+        imageAlt={property.name}
+        eyebrow={isRent ? 'Property for rent' : 'Property for sale'}
+        title={property.name}
+        badge={
+          <span
+            className="rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] shadow-sm"
+            style={{ color: readableAccent(accent, false, '#ffffff') }}
+          >
+            {isRent ? 'For rent' : 'For sale'}
+          </span>
+        }
+        footer={
+          <div className="flex flex-col gap-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+                  {isRent ? 'Monthly rate' : 'Asking price'}
+                </div>
+                <div className="text-2xl font-semibold tabular-nums" style={{ color: accentText }}>
+                  {"\u20A6"}{property.price.toLocaleString()}
+                  {isRent && <span className="ml-1 text-sm font-medium text-zinc-500">/ mo</span>}
                 </div>
               </div>
-
-              {/* THUMBNAILS */}
-              {images.length > 1 && (
-                <div className="px-6 pb-6 border-b border-white/[0.04]">
-                  <div className="grid grid-cols-4 gap-3">
-                    {images.map((img, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setCurrentImgIndex(idx)}
-                        className={`aspect-video rounded-xl overflow-hidden border-2 transition-all ${idx === currentImgIndex ? 'border-white scale-105 shadow-lg' : 'border-transparent opacity-60 hover:opacity-100 hover:border-white/30'}`}
-                      >
-                        <img src={img} className="w-full h-full object-cover" alt="thumb" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              {property.location && (
+                <span className="max-w-[55%] truncate text-right text-xs text-zinc-400">
+                  {property.location}
+                </span>
               )}
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClick(property);
+                setIsOpen(false);
+              }}
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-xs font-bold uppercase tracking-[0.12em] transition-all hover:brightness-110 active:scale-[0.98]"
+              style={{ backgroundColor: accent, color: accentFillText }}
+            >
+              {isRent ? 'Proceed to book rental' : 'Proceed to book viewing'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-5 sm:space-y-6">
+          {property.description && (
+            <p className="text-sm leading-relaxed text-zinc-400">{property.description}</p>
+          )}
 
-              {/* DETAILS TEXT */}
-              <div className="p-6 space-y-6">
-                <h2 className="text-2xl font-bold text-white">{property.name}</h2>
-                
-                <div className="flex items-center gap-3">
-                  <span className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border backdrop-blur-md ${badgeColor}`}>
-                    {isRent ? 'For Rent' : 'For Sale'}
+          <div className="border-t border-white/10 pt-5">
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+              Property details
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'Bedrooms', value: property.beds ?? '-' },
+                { label: 'Bathrooms', value: property.baths ?? '-' },
+                { label: 'Area', value: property.area || '-' },
+              ].map((spec) => (
+                <div
+                  key={spec.label}
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5"
+                >
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
+                    {spec.label}
                   </span>
-                  <span className="text-stone-400 text-sm">{property.location}</span>
+                  <span className="mt-1 block text-base font-semibold text-zinc-100">{spec.value}</span>
                 </div>
-
-                {/* Description */}
-                {property.description && (
-                  <div>
-                    <h4 className="text-[11px] font-bold text-stone-500 uppercase tracking-[0.15em] mb-2 px-1">Description</h4>
-                    <p className="text-stone-300 text-sm leading-relaxed">{property.description}</p>
-                  </div>
-                )}
-
-                {/* SPECS GRID (Adapted for Property) */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="bg-white/[0.02] p-4 rounded-xl border border-white/5 flex flex-col justify-center">
-                    <span className="block text-[10px] text-stone-500 uppercase tracking-[0.15em] font-semibold mb-1 px-1">Price</span>
-                    <span className="text-lg font-bold text-white block">
-                      {isRent 
-                        ? `₦${property.price.toLocaleString()} / mo` 
-                        : `₦${property.price.toLocaleString()}`
-                      }
-                    </span>
-                  </div>
-                  <div className="bg-white/[0.02] p-4 rounded-xl border border-white/5 flex flex-col justify-center">
-                    <span className="block text-[10px] text-stone-500 uppercase tracking-[0.15em] font-semibold mb-1 px-1">Bedrooms</span>
-                    <span className="text-lg font-bold text-white block">{property.beds}</span>
-                  </div>
-                  <div className="bg-white/[0.02] p-4 rounded-xl border border-white/5 flex flex-col justify-center">
-                    <span className="block text-[10px] text-stone-500 uppercase tracking-[0.15em] font-semibold mb-1 px-1">Baths</span>
-                    <span className="text-lg font-bold text-white block">{property.baths}</span>
-                  </div>
-                  <div className="bg-white/[0.02] p-4 rounded-xl border border-white/5 flex flex-col justify-center">
-                    <span className="block text-[10px] text-stone-500 uppercase tracking-[0.15em] font-semibold mb-1 px-1">Area</span>
-                    <span className="text-lg font-bold text-white block">{property.area}</span>
-                  </div>
-                </div>
-              </div>
+              ))}
             </div>
-
-            {/* FOOTER */}
-            <div className="p-4 sm:p-6 border-t border-white/[0.04] bg-[#0a0a0a] shrink-0">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onClick(property);
-                  setIsOpen(false);
-                }}
-                className="w-full py-3.5 rounded-xl text-sm font-bold tracking-wide transition-all duration-200 hover:brightness-110 active:scale-[0.98] shadow-lg text-black flex items-center justify-center gap-2"
-                style={{ background: accent }}
-              >
-                {isRent ? 'Proceed to Book Rental' : 'Proceed to Book Viewing'}
-              </button>
-            </div>
-
           </div>
         </div>
-      )}
+      </DetailModal>
 
-      {/* --- FULLSCREEN LIGHTBOX --- */}
-      {isLightboxOpen && (
-        <div 
-          onClick={() => setIsLightboxOpen(false)}
-          className="fixed inset-0 z-[60] bg-black flex items-center justify-center"
-        >
-          <button className="absolute top-4 right-4 z-[61] text-white/50 hover:text-white transition-colors p-2">
-            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-          <img 
-            src={images[currentImgIndex]} 
-            alt={property.name} 
-            className="max-h-screen w-full object-contain"
-          />
-        </div>
-      )}
+      <Lightbox
+        open={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        images={images}
+        index={currentImgIndex}
+        onIndexChange={setCurrentImgIndex}
+        alt={property.name}
+        eyebrow={property.location || (isRent ? 'Property for rent' : 'Property for sale')}
+        title={property.name}
+        accent={accent}
+      />
     </>
   );
 }

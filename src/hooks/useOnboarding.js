@@ -11,8 +11,10 @@ import {
   updateNestedOption,
 } from '../lib/onboardingHelpers';
 import { getCsrfToken } from '../lib/csrf';
+import { useDialogs } from '../components/ui/dialogContext';
 
 export function useOnboarding() {
+  const { notice } = useDialogs();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const slugFromUrl = searchParams.get('slug');
@@ -157,7 +159,7 @@ export function useOnboarding() {
   // ─── Image upload ───
   const uploadImage = (onSuccess, isMultiple = true, maxImages = 10) => {
     if (!window.cloudinary) {
-      alert('Widget is still loading.');
+      notice({ title: 'Uploader still loading', description: 'The image uploader is still loading. Please try again in a moment.', tone: 'info' });
       return;
     }
     const uploadedUrls = [];

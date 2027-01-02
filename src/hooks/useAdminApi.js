@@ -1,7 +1,10 @@
 import { useCallback } from 'react';
 import { getCsrfToken } from '../lib/csrf';
+import { useDialogs } from '../components/ui/dialogContext';
 
 export function useAdminApi() {
+  const { notice } = useDialogs();
+
   // ✅ Memoize safeFetch so it has a stable reference
   const safeFetch = useCallback(async (url, options = {}) => {
     try {
@@ -30,7 +33,7 @@ export function useAdminApi() {
   // ✅ Memoize exportCSV as well for consistency
   const exportCSV = useCallback((data, filename) => {
     if (!data?.length) {
-      alert('No data to export.');
+      notice({ title: 'Nothing to export', description: 'There are no rows to export yet.', tone: 'info' });
       return;
     }
     const headers = Object.keys(data[0]);
@@ -43,7 +46,7 @@ export function useAdminApi() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  }, []);
+  }, [notice]);
 
   return { safeFetch, exportCSV };
 }

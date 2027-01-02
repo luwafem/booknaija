@@ -1,10 +1,12 @@
 // src/hooks/useAdminState.js
 import { useState, useEffect, useCallback } from 'react';
 import { useAdminApi } from './useAdminApi';
+import { useDialogs } from '../components/ui/dialogContext';
 import * as Sentry from '@sentry/react';
 
 export function useAdminState(enabled = true) {
   const { safeFetch, exportCSV } = useAdminApi();
+  const { confirm, notice, prompt } = useDialogs();
 
   // ─── Tabs ────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('overview');
@@ -346,7 +348,17 @@ export function useAdminState(enabled = true) {
   // handleDomainAction, handleToggleAds - all identical.
 
   const handleBusinessAction = async (slug, action, extra = {}) => {
-    if (!confirm(`Are you sure you want to ${action} for ${slug}?`)) return;
+    const confirmed = await confirm({
+      title: action === 'toggle_active'
+        ? `Toggle whether ${slug} is active?`
+        : `Apply "${action}" to ${slug}?`,
+      description: action === 'toggle_active'
+        ? 'Active businesses are visible on the public site; inactive ones are hidden.'
+        : 'The change takes effect on the business immediately.',
+      confirmLabel: 'Apply change',
+      tone: 'primary',
+    });
+    if (!confirmed) return;
     setActionLoading(prev => ({ ...prev, [slug]: true }));
     try {
       await safeFetch('/.netlify/functions/admin-businesses', {
@@ -364,7 +376,13 @@ export function useAdminState(enabled = true) {
 
   const handleBulkAction = async (action) => {
     if (!selectedSlugs.length) return;
-    if (!confirm(`Apply "${action}" to ${selectedSlugs.length} businesses?`)) return;
+    const confirmed = await confirm({
+      title: `Apply "${action}" to ${selectedSlugs.length} business${selectedSlugs.length === 1 ? '' : 'es'}?`,
+      description: 'Each selected business will be updated immediately.',
+      confirmLabel: action === 'deactivate' ? 'Deactivate all' : 'Apply to all',
+      tone: action === 'deactivate' ? 'danger' : 'primary',
+    });
+    if (!confirmed) return;
     try {
       await safeFetch('/.netlify/functions/admin-businesses-bulk', {
         method: 'POST',
@@ -373,14 +391,24 @@ export function useAdminState(enabled = true) {
       await fetchBusinesses();
       await fetchStats();
       setSelectedSlugs([]);
-      alert(`Bulk action "${action}" completed.`);
+      await notice({
+        title: 'Bulk action completed',
+        description: `"${action}" was applied to ${selectedSlugs.length} business${selectedSlugs.length === 1 ? '' : 'es'}.`,
+        tone: 'success',
+      });
     } catch (err) {
       logError('handleBulkAction', err, { action, count: selectedSlugs.length });
     }
   };
 
   const handleRetryPayout = async (payoutId) => {
-    if (!confirm('Retry this payout?')) return;
+    const confirmed = await confirm({
+      title: 'Retry this payout?',
+      description: 'Paystack will be asked to process the transfer again.',
+      confirmLabel: 'Retry payout',
+      tone: 'primary',
+    });
+    if (!confirmed) return;
     const key = 'payout-' + payoutId;
     setActionLoading(prev => ({ ...prev, [key]: true }));
     try {
@@ -388,7 +416,7 @@ export function useAdminState(enabled = true) {
         method: 'POST',
         body: JSON.stringify({ payoutId }),
       });
-      alert('Payout retried successfully!');
+      await notice({ title: 'Payout retried', description: 'The payout was retried successfully.', tone: 'success' });
       await fetchFailedPayouts();
       await fetchStats();
     } catch (err) {
@@ -430,7 +458,7 @@ export function useAdminState(enabled = true) {
       setEditForm({});
       await fetchBusinesses();
       await fetchStats();
-      alert('Business updated successfully!');
+      await notice({ title: 'Business updated', description: 'Your changes have been saved.', tone: 'success' });
     } catch (err) {
       logError('handleSaveEdit', err, { slug: selectedBusiness.slug });
     } finally {
@@ -442,7 +470,11 @@ export function useAdminState(enabled = true) {
     e.preventDefault();
     const amountNum = Number(manualAmount);
     if (!manualSlug || !amountNum || amountNum <= 0 || isNaN(amountNum)) {
-      alert('Please enter a valid business slug and amount.');
+      await notice({
+        title: 'Check the payment details',
+        description: 'Please enter a valid business slug and a positive amount.',
+        tone: 'error',
+      });
       return;
     }
     setManualLoading(true);
@@ -455,7 +487,11 @@ export function useAdminState(enabled = true) {
           note: manualNote,
         }),
       });
-      alert(`Payment recorded and subscription extended to ${new Date(data.new_end_date).toLocaleDateString()}`);
+      await notice({
+        title: 'Payment recorded',
+        description: `The subscription now runs until ${new Date(data.new_end_date).toLocaleDateString()}.`,
+        tone: 'success',
+      });
       setManualSlug('');
       setManualAmount('');
       setManualNote('');
@@ -500,7 +536,11 @@ export function useAdminState(enabled = true) {
   const handleManualPayout = async () => {
     const amountNum = Number(manualPayoutAmount);
     if (!manualPayoutAffiliate || !amountNum || amountNum <= 0 || isNaN(amountNum)) {
-      alert('Please enter affiliate ID and valid amount.');
+      await notice({
+        title: 'Check the payout details',
+        description: 'Please enter an affiliate ID and a valid amount.',
+        tone: 'error',
+      });
       return;
     }
     setActionLoading(prev => ({ ...prev, ['manualPayout']: true }));
@@ -513,26 +553,40 @@ export function useAdminState(enabled = true) {
           reason: manualPayoutReason || 'Manual admin payout',
         }),
       });
-      alert('Payout sent successfully!');
+      await notice({ title: 'Payout sent', description: 'The manual payout was submitted successfully.', tone: 'success' });
       setManualPayoutAffiliate('');
       setManualPayoutAmount('');
       setManualPayoutReason('');
       await fetchAffiliates();
     } catch (err) {
       logError('handleManualPayout', err, { manualPayoutAffiliate, manualPayoutAmount });
+      await notice({ title: 'Payout failed', description: err.message || 'The payout could not be sent.', tone: 'error' });
     } finally {
       setActionLoading(prev => ({ ...prev, ['manualPayout']: false }));
     }
   };
 
   const handleCommissionOverride = async (affiliateId) => {
-    const rate = prompt('Enter new commission rate (0-100):', commissionOverride[affiliateId] || '');
+    const rate = await prompt({
+      title: 'Set commission rate',
+      description: 'Enter a new commission rate for this affiliate.',
+      label: 'Commission rate (%)',
+      eyebrow: 'Affiliates',
+      inputType: 'number',
+      inputMode: 'decimal',
+      defaultValue: commissionOverride[affiliateId] || '',
+      confirmLabel: 'Save rate',
+      hint: 'A whole number between 0 and 100.',
+      validate: (value) => {
+        const num = Number(value);
+        if (value === '' || Number.isNaN(num) || num < 0 || num > 100) {
+          return 'Please enter a valid number between 0 and 100.';
+        }
+        return '';
+      },
+    });
     if (rate === null) return;
     const numRate = parseInt(rate, 10);
-    if (isNaN(numRate) || numRate < 0 || numRate > 100) {
-      alert('Please enter a valid number between 0 and 100.');
-      return;
-    }
     try {
       await safeFetch('/.netlify/functions/admin-affiliate-commission', {
         method: 'POST',
@@ -540,15 +594,38 @@ export function useAdminState(enabled = true) {
       });
       setCommissionOverride(prev => ({ ...prev, [affiliateId]: numRate }));
       await fetchAffiliates();
-      alert('Commission rate updated!');
+      await notice({ title: 'Commission rate updated', description: `The rate is now ${numRate}%.`, tone: 'success' });
     } catch (err) {
       logError('handleCommissionOverride', err, { affiliateId, rate: numRate });
+      await notice({ title: 'Update failed', description: err.message || 'The commission rate could not be updated.', tone: 'error' });
     }
   };
 
   const handleRefund = async (reference) => {
-    if (!confirm(`Refund transaction ${reference}?`)) return;
-    const amount = prompt('Enter amount to refund (leave blank for full):');
+    const confirmed = await confirm({
+      title: 'Refund this transaction?',
+      description: `Transaction ${reference} will be refunded through Paystack.`,
+      confirmLabel: 'Continue',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    const amount = await prompt({
+      title: 'Refund amount',
+      description: `Refund for transaction ${reference}. Leave blank to refund the full amount.`,
+      label: 'Amount (optional)',
+      eyebrow: 'Refunds',
+      inputType: 'number',
+      inputMode: 'decimal',
+      confirmLabel: 'Refund',
+      hint: 'Enter a positive amount, or leave blank for the full refund.',
+      validate: (value) => {
+        if (value === '') return '';
+        const num = Number(value);
+        if (!Number.isFinite(num) || num <= 0) return 'Enter a positive amount, or leave blank.';
+        return '';
+      },
+    });
+    if (amount === null) return;
     try {
       await safeFetch('/.netlify/functions/admin-refund', {
         method: 'POST',
@@ -558,16 +635,25 @@ export function useAdminState(enabled = true) {
           reason: 'Admin refund',
         }),
       });
-      alert('Refund processed!');
+      await notice({ title: 'Refund processed', description: `The refund for ${reference} was processed.`, tone: 'success' });
       await fetchTransactions();
     } catch (err) {
       logError('handleRefund', err, { reference });
+      await notice({ title: 'Refund failed', description: err.message || 'The refund could not be processed.', tone: 'error' });
     }
   };
 
   const handleAffiliateVerify = async (affiliateId, currentVerified) => {
     const newVerified = !currentVerified;
-    if (!confirm(`Are you sure you want to ${newVerified ? 'verify' : 'unverify'} this affiliate?`)) return;
+    const confirmed = await confirm({
+      title: `${newVerified ? 'Verify' : 'Unverify'} this affiliate?`,
+      description: newVerified
+        ? 'Verified affiliates appear as trusted partners and can receive payouts.'
+        : 'Unverified affiliates cannot receive payouts until they are verified again.',
+      confirmLabel: newVerified ? 'Verify' : 'Unverify',
+      tone: newVerified ? 'primary' : 'danger',
+    });
+    if (!confirmed) return;
 
     const key = 'verify-' + affiliateId;
     setActionLoading(prev => ({ ...prev, [key]: true }));
@@ -577,41 +663,74 @@ export function useAdminState(enabled = true) {
         body: JSON.stringify({ affiliateId, verified: newVerified }),
       });
       await fetchAffiliates();
-      alert(`Affiliate ${newVerified ? 'verified' : 'unverified'} successfully.`);
+      await notice({
+        title: newVerified ? 'Affiliate verified' : 'Affiliate unverified',
+        description: `The affiliate was ${newVerified ? 'verified' : 'unverified'} successfully.`,
+        tone: 'success',
+      });
     } catch (err) {
       logError('handleAffiliateVerify', err, { affiliateId, newVerified });
-      alert('Failed to update verification status.');
+      await notice({ title: 'Update failed', description: 'Failed to update verification status.', tone: 'error' });
     } finally {
       setActionLoading(prev => ({ ...prev, [key]: false }));
     }
   };
 
   const handleDomainAction = async (biz) => {
-    const action = prompt('Enter action (approve, reject, verify):', 'approve');
+    const action = await prompt({
+      title: 'Domain action',
+      description: `Choose what to do with the custom domain for ${biz.name}.`,
+      label: 'Action',
+      eyebrow: 'Custom domains',
+      defaultValue: 'approve',
+      confirmLabel: 'Continue',
+      hint: 'One of: approve, reject, verify.',
+      validate: (value) => {
+        if (!['approve', 'reject', 'verify'].includes(value)) {
+          return 'Invalid action. Please enter approve, reject, or verify.';
+        }
+        return '';
+      },
+    });
     if (!action) return;
-    if (!['approve', 'reject', 'verify'].includes(action)) {
-      alert('Invalid action. Please enter approve, reject, or verify.');
-      return;
-    }
 
-    let dnsRecords = null;
-    const notesRaw = prompt('Admin note (optional):', '');
+    const notesRaw = await prompt({
+      title: 'Admin note',
+      description: `Optional note for the domain action on ${biz.name}.`,
+      label: 'Note',
+      eyebrow: 'Custom domains',
+      multiline: true,
+      rows: 3,
+      confirmLabel: 'Continue',
+      cancelLabel: 'Skip',
+    });
     const notes = notesRaw === null ? '' : notesRaw;
 
+    let dnsRecords = null;
     if (action === 'approve') {
-      const recordsInput = prompt(
-        'Enter DNS records as JSON (single object or array of objects):\n\n' +
-        'Single:  {"type":"CNAME","name":"www","value":"five9.netlify.app"}\n' +
-        'Multiple: [{"type":"A","name":"@","value":"75.2.60.5"},{"type":"CNAME","name":"www","value":"five9.netlify.app"}]'
-      );
+      const recordsInput = await prompt({
+        title: 'DNS records',
+        description: 'Enter DNS records as JSON, either a single object or an array of objects.',
+        label: 'DNS records (JSON)',
+        eyebrow: 'Custom domains',
+        multiline: true,
+        rows: 6,
+        confirmLabel: 'Continue',
+        hint: 'Single: {"type":"CNAME","name":"www","value":"five9.netlify.app"}',
+        validate: (value) => {
+          if (value === '') return '';
+          try {
+            JSON.parse(value);
+            return '';
+          } catch {
+            return 'Invalid JSON. Please enter a valid JSON object or array.';
+          }
+        },
+      });
+      if (recordsInput === null) return;
       if (recordsInput) {
-        try {
-          const parsed = JSON.parse(recordsInput);
-          dnsRecords = Array.isArray(parsed) ? parsed : [parsed];
-        } catch (e) {
-          alert('Invalid JSON. Please enter a valid JSON object or array.');
-          return;
-        }
+        const parsed = JSON.parse(recordsInput);
+        dnsRecords = Array.isArray(parsed) ? parsed : [parsed];
       }
     }
 
@@ -631,10 +750,10 @@ export function useAdminState(enabled = true) {
       });
       await fetchBusinesses();
       await fetchStats();
-      alert(`Domain ${action}d successfully.`);
+      await notice({ title: 'Domain updated', description: `The domain was ${action}d successfully.`, tone: 'success' });
     } catch (err) {
       logError('handleDomainAction', err, { slug: biz.slug, action });
-      alert('Failed to update domain status.');
+      await notice({ title: 'Domain update failed', description: 'Failed to update domain status.', tone: 'error' });
     } finally {
       setActionLoading(prev => ({ ...prev, [key]: false }));
     }
@@ -642,9 +761,16 @@ export function useAdminState(enabled = true) {
 
   const handleToggleAds = async (biz) => {
     const newValue = biz.ads_enabled === false;
-    const action = newValue ? 'enable' : 'disable';
 
-    if (!confirm(`Are you sure you want to ${action} ads for "${biz.name}"?`)) return;
+    const confirmed = await confirm({
+      title: `${newValue ? 'Enable' : 'Disable'} ads for "${biz.name}"?`,
+      description: newValue
+        ? 'Ads will show on this business storefront again.'
+        : 'This business storefront will stop showing ads while disabled.',
+      confirmLabel: newValue ? 'Enable ads' : 'Disable ads',
+      tone: newValue ? 'primary' : 'danger',
+    });
+    if (!confirmed) return;
 
     const key = 'ads-' + biz.slug;
     setActionLoading(prev => ({ ...prev, [key]: true }));
@@ -660,7 +786,7 @@ export function useAdminState(enabled = true) {
       await fetchBusinesses();
     } catch (err) {
       logError('handleToggleAds', err, { slug: biz.slug, newValue });
-      alert('Failed to update ads setting.');
+      await notice({ title: 'Update failed', description: 'Failed to update ads setting.', tone: 'error' });
     } finally {
       setActionLoading(prev => ({ ...prev, [key]: false }));
     }

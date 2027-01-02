@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useDialogs } from '../components/ui/dialogContext';
 
 export default function OnboardingSuccess() {
+  const { prompt } = useDialogs();
   const location = useLocation();
   const bizData = location.state;
 
@@ -33,7 +35,17 @@ export default function OnboardingSuccess() {
       setCopied(true);
       setTimeout(function() { setCopied(false); }, 2500);
     }).catch(function() {
-      prompt("Copy this link:", fullBusinessUrl);
+      prompt({
+        title: 'Copy your link',
+        description: 'Clipboard access was blocked. Copy your storefront link manually.',
+        label: 'Storefront link',
+        eyebrow: 'You are live',
+        multiline: true,
+        rows: 3,
+        defaultValue: fullBusinessUrl,
+        readOnly: true,
+        confirmLabel: 'Done',
+      });
     });
   }
 

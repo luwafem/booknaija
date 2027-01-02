@@ -8,6 +8,7 @@ import { ErrorBoundary } from '@sentry/react';
 import App from './App';
 import './index.css';
 import { initSentry } from './lib/sentry';
+import { DialogProvider } from './components/ui/DialogProvider';
 
 // ─── Initialize Sentry for error tracking ───
 initSentry();
@@ -83,7 +84,9 @@ createRoot(document.getElementById('root')).render(
       <QueryClientProvider client={queryClient}>
         <HelmetProvider>
           <BrowserRouter>
-            <App />
+            <DialogProvider>
+              <App />
+            </DialogProvider>
           </BrowserRouter>
         </HelmetProvider>
       </QueryClientProvider>

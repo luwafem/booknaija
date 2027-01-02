@@ -333,61 +333,16 @@ export default function Dashboard() {
         </DashboardLayout>
 
         {showMapPicker && (
-          <div
-            className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setShowMapPicker(false)}
-          >
-            <div
-              className="w-full max-w-2xl bg-zinc-900 border border-white/[0.06] rounded-2xl overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
-                <h3 className="text-sm font-bold text-white tracking-tight">Pick Location</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowMapPicker(false)}
-                  className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.06] rounded-lg transition-all duration-300"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-              <div className="h-[400px]">
-                <LocationPicker
-                  initialQuery={biz.location || ''}
-                  onSave={(result) => {
-                    setField('lat', result.lat);
-                    setField('lng', result.lng);
-                    setField('location', result.address);
-                  }}
-                  onClose={() => setShowMapPicker(false)}
-                />
-              </div>
-              <div className="px-5 py-4 border-t border-white/[0.06] flex items-center justify-between">
-                <p className="text-[11px] text-zinc-500">
-                  {biz.lat && biz.lng ? (
-                    <span className="text-emerald-400 flex items-center gap-1.5">
-                      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                      {biz.lat.toFixed(4)}, {biz.lng.toFixed(4)}
-                    </span>
-                  ) : (
-                    'Click the map to set location'
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowMapPicker(false)}
-                  className="px-5 py-2 text-white text-[10px] font-bold tracking-[0.15em] uppercase rounded-full transition-all duration-300 hover:brightness-110"
-                  style={{ backgroundColor: accent }}
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
+          <LocationPicker
+            initialQuery={biz.location || ''}
+            accent={accent}
+            onSave={(result) => {
+              setField('lat', result.lat);
+              setField('lng', result.lng);
+              setField('location', result.address);
+            }}
+            onClose={() => setShowMapPicker(false)}
+          />
         )}
       </div>
     </>

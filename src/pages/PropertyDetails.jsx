@@ -9,8 +9,10 @@ import AdContainer from '../components/ads/AdContainer';
 import StickyAd from '../components/ads/StickyAd';
 import Five9Attribution from '../components/ads/Five9Attribution';
 import { AD_SLOT_TOP, AD_SLOT_STICKY_MOBILE } from '../components/ads/adSlots';
+import { useDialogs } from '../components/ui/dialogContext';
 
 export default function PropertyDetails() {
+  const { notice } = useDialogs();
   const { slug, propertyId } = useParams();
   const navigate = useNavigate();
   const { business: biz, loading, error, seoDescription, seoImage } = useBusinessWithSEO(slug);
@@ -111,7 +113,11 @@ export default function PropertyDetails() {
     }
 
     // ─── FALLBACK (should not happen) ───
-    alert('This property type is not supported for booking.');
+    notice({
+      title: 'Booking unavailable',
+      description: 'This property type is not supported for booking. Please contact the business directly.',
+      tone: 'error',
+    });
   };
 
   const themeClasses = isDark ? {

@@ -4,8 +4,10 @@ import Table from './Table';
 import Pagination from './Pagination';
 import ActionButton from './ActionButton';
 import { getCsrfToken } from '../../lib/csrf';
+import { useDialogs } from '../ui/dialogContext';
 
 export default function SupportTab() {
+  const { notice, prompt } = useDialogs();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -58,10 +60,10 @@ export default function SupportTab() {
       if (res.ok) {
         await fetchTickets();
       } else {
-        alert(data.error || 'Failed to update status.');
+        await notice({ title: 'Update failed', description: data.error || 'Failed to update status.', tone: 'error' });
       }
-    } catch (err) {
-      alert('Network error.');
+    } catch {
+      await notice({ title: 'Network error', description: 'Could not reach the server. Please try again.', tone: 'error' });
     } finally {
       setActionLoading((prev) => ({ ...prev, [key]: false }));
     }
@@ -161,13 +163,37 @@ export default function SupportTab() {
                   />
                 )}
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     const fullMessage = `From: ${ticket.email}\n\n${ticket.message}`;
                     if (navigator.clipboard) {
-                      navigator.clipboard.writeText(fullMessage);
-                      alert('Message copied to clipboard.');
+                      try {
+                        await navigator.clipboard.writeText(fullMessage);
+                        await notice({ title: 'Message copied', description: 'The full message is on your clipboard.', tone: 'success' });
+                      } catch {
+                        await prompt({
+                          title: 'Copy this message',
+                          description: 'Clipboard access was blocked. Copy the text below manually.',
+                          label: 'Message',
+                          eyebrow: 'Support',
+                          multiline: true,
+                          rows: 6,
+                          defaultValue: fullMessage,
+                          readOnly: true,
+                          confirmLabel: 'Close',
+                        });
+                      }
                     } else {
-                      prompt('Copy this message:', fullMessage);
+                      await prompt({
+                        title: 'Copy this message',
+                        description: 'Copy the text below manually.',
+                        label: 'Message',
+                        eyebrow: 'Support',
+                        multiline: true,
+                        rows: 6,
+                        defaultValue: fullMessage,
+                        readOnly: true,
+                        confirmLabel: 'Close',
+                      });
                     }
                   }}
                   className="px-2 py-1 text-[10px] font-bold rounded bg-zinc-700 hover:bg-zinc-600 text-white transition-colors"

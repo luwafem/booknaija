@@ -6,8 +6,10 @@ import { useBusiness } from './useBusiness';
 import { uid, optimizeCloudinaryUrl, CLOUD_NAME, UPLOAD_PRESET } from '../lib/dashboardHelpers';
 import { getCsrfToken } from '../lib/csrf';
 import { getDiff } from '../lib/diff';
+import { useDialogs } from '../components/ui/dialogContext';
 
 export function useDashboard() {
+  const { notice } = useDialogs();
   const { slug } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -350,7 +352,6 @@ export function useDashboard() {
   };
 
   const handleVerifyOfflinePayment = async (bookingId) => {
-    if (!confirm('Have you received this payment?')) return;
     setOfflineLoading(true);
     try {
       const res = await fetch('/.netlify/functions/verify-offline-booking', {
@@ -361,16 +362,17 @@ export function useDashboard() {
         },
         body: JSON.stringify({ id: bookingId, slug: biz.slug })
       });
+      let data = null;
+      try { data = await res.json(); } catch { /* non-JSON error body */ }
       if (res.ok) {
         setOfflineBookings(prev =>
           prev.map(b => b.id === bookingId ? { ...b, status: 'verified' } : b)
         );
-        alert('Payment verified!');
-      } else {
-        alert('Verification failed.');
+        return { ok: true };
       }
+      return { ok: false, error: data?.error || 'Verification failed. Please try again.' };
     } catch {
-      alert('Network error.');
+      return { ok: false, error: 'Network error. Please try again.' };
     } finally {
       setOfflineLoading(false);
     }
@@ -393,7 +395,10 @@ export function useDashboard() {
 
   // ── Image upload wrapper ──
   const uploadImage = (onSuccess, isMultiple = true, maxImages = 10, maxWidth = 1200) => {
-    if (!window.cloudinary) { alert('Widget loading...'); return; }
+    if (!window.cloudinary) {
+      notice({ title: 'Uploader still loading', description: 'The image uploader is still loading. Please try again in a moment.', tone: 'info' });
+      return;
+    }
     const urls = [];
     const widget = window.cloudinary.createUploadWidget(
       {

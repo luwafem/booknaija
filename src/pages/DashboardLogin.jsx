@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useNoIndex } from '../hooks/useNoIndex';
+import Modal from '../components/ui/Modal';
 
 export default function DashboardLogin() {
   const navigate = useNavigate();
@@ -32,7 +33,22 @@ export default function DashboardLogin() {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
 
-  const inputBase = "w-full bg-zinc-800 border border-zinc-700 text-white text-sm rounded-xl px-4 py-3 placeholder-zinc-400 focus:outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500 transition-all duration-200";
+  const inputBase =
+    "w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-white/25 focus:outline-none focus:ring-2 focus:ring-white/10";
+
+  function closeResetModal() {
+    setShowResetModal(false);
+    setResetStep(1);
+    setResetEmail('');
+    setResetOtp('');
+    setResetNewCode('');
+    setResetNewQ1('');
+    setResetNewA1('');
+    setResetNewQ2('');
+    setResetNewA2('');
+    setResetError('');
+    setResetSuccess(false);
+  }
 
   // ─── LOGIN: Step 1 – Get security questions ───
   async function handleSlugSubmit(e) {
@@ -362,205 +378,264 @@ export default function DashboardLogin() {
       </main>
 
       {/* ─── RESET MODAL ─── */}
-      {showResetModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-          onClick={() => setShowResetModal(false)}
-        >
-          <div
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-white">
-                {resetSuccess
-                  ? '✅ Reset Successful'
-                  : resetStep === 1
-                  ? 'Reset Security Details'
-                  : resetStep === 2
-                  ? 'Verify OTP'
-                  : 'Set New Security Details'}
-              </h3>
+            {showResetModal && (
+        <Modal
+          open={showResetModal}
+          onClose={closeResetModal}
+          theme="dark"
+          size="md"
+          eyebrow="Account recovery"
+          title={
+            resetSuccess
+              ? 'Security details updated'
+              : resetStep === 1
+                ? 'Reset security details'
+                : 'Verify OTP and reset'
+          }
+          description={
+            resetSuccess
+              ? 'You can now log in with your new security code.'
+              : resetStep === 1
+                ? 'We will email a six digit code to the address on your business account.'
+                : 'Enter the code we emailed you, then choose a new security code and two questions.'
+          }
+          bodyClassName="px-5 py-5 sm:px-6 sm:py-6"
+          footer={
+            resetSuccess ? (
               <button
                 type="button"
-                onClick={() => setShowResetModal(false)}
-                className="text-zinc-400 hover:text-white transition-colors text-xl"
+                onClick={closeResetModal}
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-white text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-200"
               >
-                ✕
+                Return to login
               </button>
-            </div>
-
-            {resetSuccess ? (
-              <div className="text-center py-6">
-                <p className="text-zinc-300 mb-4">Your security details have been updated. You can now log in with your new code.</p>
+            ) : (
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                {resetStep === 2 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetStep(1);
+                      setResetError('');
+                    }}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white"
+                  >
+                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
+                    Use a different email
+                  </button>
+                ) : (
+                  <span className="hidden text-[11px] text-zinc-500 sm:block">
+                    Step {resetStep} of 2
+                  </span>
+                )}
                 <button
-                  type="button"
-                  onClick={() => {
-                    setShowResetModal(false);
-                    setStep(1);
-                    setSlug('');
-                    setCode('');
-                    setAnswer('');
-                    setError('');
-                    setResetSuccess(false);
-                    setResetStep(1);
-                    setResetEmail('');
-                    setResetOtp('');
-                    setResetNewCode('');
-                    setResetNewQ1('');
-                    setResetNewA1('');
-                    setResetNewQ2('');
-                    setResetNewA2('');
-                  }}
-                  className="w-full bg-white text-zinc-900 py-2.5 rounded-xl text-sm font-semibold hover:bg-zinc-200 transition-colors"
+                  type="submit"
+                  form="reset-security-form"
+                  disabled={resetLoading}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Return to Login
+                  {resetLoading ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900" />
+                      {resetStep === 2 ? 'Resetting...' : 'Sending...'}
+                    </>
+                  ) : resetStep === 2 ? (
+                    'Reset security details'
+                  ) : (
+                    'Send OTP'
+                  )}
                 </button>
               </div>
-            ) : (
-              <>
-                {resetStep === 1 ? (
-                  <form onSubmit={handleSendOtp} className="space-y-4">
+            )
+          }
+        >
+          {resetSuccess ? (
+            <div className="flex flex-col items-center py-6 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10 text-emerald-300">
+                <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+              <p className="mt-4 text-sm leading-relaxed text-zinc-300">
+                Your security details have been updated. The reset window will close shortly.
+              </p>
+            </div>
+          ) : (
+            <form
+              id="reset-security-form"
+              onSubmit={resetStep === 1 ? handleSendOtp : handleResetSubmit}
+              className="space-y-5"
+            >
+              <div className="flex items-center gap-2" aria-hidden="true">
+                <span className="h-1 flex-1 rounded-full bg-white" />
+                <span
+                  className={`h-1 flex-1 rounded-full transition-colors ${
+                    resetStep >= 2 ? 'bg-white' : 'bg-white/10'
+                  }`}
+                />
+              </div>
+
+              {resetStep === 1 ? (
+                <div>
+                  <label
+                    htmlFor="reset-email"
+                    className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400"
+                  >
+                    Business email
+                  </label>
+                  <input
+                    id="reset-email"
+                    type="email"
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    placeholder="your@email.com"
+                    className={inputBase}
+                    autoComplete="email"
+                    data-autofocus
+                    required
+                  />
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">
+                    We will send a six digit one time code to this address.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label
+                      htmlFor="reset-otp"
+                      className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400"
+                    >
+                      Six digit OTP
+                    </label>
+                    <input
+                      id="reset-otp"
+                      type="text"
+                      value={resetOtp}
+                      onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').substring(0, 6))}
+                      placeholder="123456"
+                      className={`${inputBase} text-center font-mono text-xl tracking-[0.35em]`}
+                      maxLength={6}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      data-autofocus
+                      required
+                    />
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">
+                      Sent to {resetEmail || 'your business email'}. Check spam if it has not arrived.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4 border-t border-white/10 pt-5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                      New security details
+                    </p>
+
                     <div>
-                      <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                        Business Email
+                      <label
+                        htmlFor="reset-new-code"
+                        className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400"
+                      >
+                        New four digit code
                       </label>
                       <input
-                        type="email"
-                        value={resetEmail}
-                        onChange={(e) => setResetEmail(e.target.value)}
-                        placeholder="your@email.com"
-                        className={inputBase}
+                        id="reset-new-code"
+                        type="password"
+                        value={resetNewCode}
+                        onChange={(e) => setResetNewCode(e.target.value.replace(/\D/g, '').substring(0, 4))}
+                        placeholder="0000"
+                        className={`${inputBase} text-center font-mono text-xl tracking-[0.35em]`}
+                        maxLength={4}
+                        inputMode="numeric"
+                        autoComplete="new-password"
                         required
                       />
-                      <p className="text-[10px] text-zinc-500 mt-1">We'll send a 6‑digit OTP to this email.</p>
                     </div>
-                    {/* ─── RESET ERROR (GREY) ─── */}
-                    {resetError && (
-                      <div className="rounded-xl px-4 py-3 bg-zinc-800/80 border border-zinc-700">
-                        <p className="text-xs text-zinc-300">{resetError}</p>
-                      </div>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={resetLoading}
-                      className="w-full bg-white text-zinc-900 py-3 rounded-xl text-sm font-semibold hover:bg-zinc-200 transition-all disabled:bg-zinc-700 disabled:text-zinc-400"
-                    >
-                      {resetLoading ? 'Sending...' : 'Send OTP'}
-                    </button>
-                  </form>
-                ) : resetStep === 2 ? (
-                  <form onSubmit={handleResetSubmit} className="space-y-4">
+
                     <div>
-                      <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                        Enter 6‑Digit OTP
+                      <label
+                        htmlFor="reset-new-q1"
+                        className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400"
+                      >
+                        Security question 1
                       </label>
+                      <select
+                        id="reset-new-q1"
+                        className={`${inputBase} [&>option]:bg-zinc-900 [&>option]:text-zinc-100`}
+                        value={resetNewQ1}
+                        onChange={(e) => setResetNewQ1(e.target.value)}
+                        required
+                      >
+                        <option value="">Select a question</option>
+                        <option value="What is your pet's name?">What is your pet's name?</option>
+                        <option value="What city were you born in?">What city were you born in?</option>
+                        <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                        <option value="What was the name of your first school?">What was the name of your first school?</option>
+                      </select>
                       <input
                         type="text"
-                        value={resetOtp}
-                        onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').substring(0, 6))}
-                        placeholder="123456"
-                        className={inputBase + " font-mono text-center text-xl"}
-                        maxLength={6}
-                        inputMode="numeric"
+                        value={resetNewA1}
+                        onChange={(e) => setResetNewA1(e.target.value)}
+                        placeholder="Your answer"
+                        aria-label="Answer to security question 1"
+                        className={`${inputBase} mt-2`}
+                        autoComplete="off"
                         required
                       />
-                      <p className="text-[10px] text-zinc-500 mt-1">Check your email for the OTP.</p>
                     </div>
 
-                    <div className="border-t border-zinc-800 pt-4 space-y-4">
-                      <h4 className="text-xs font-bold text-zinc-300 uppercase tracking-wider">Set New Security Details</h4>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">New 4-Digit Code</label>
-                        <input
-                          type="password"
-                          value={resetNewCode}
-                          onChange={(e) => setResetNewCode(e.target.value.replace(/\D/g, '').substring(0, 4))}
-                          placeholder="••••"
-                          className={inputBase + " font-mono tracking-widest text-center text-xl"}
-                          maxLength={4}
-                          inputMode="numeric"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">Security Question 1</label>
-                        <select
-                          className={inputBase}
-                          value={resetNewQ1}
-                          onChange={(e) => setResetNewQ1(e.target.value)}
-                          required
-                        >
-                          <option value="">Select a question...</option>
-                          <option value="What is your pet's name?">What is your pet's name?</option>
-                          <option value="What city were you born in?">What city were you born in?</option>
-                          <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
-                          <option value="What was the name of your first school?">What was the name of your first school?</option>
-                        </select>
-                        <input
-                          type="text"
-                          value={resetNewA1}
-                          onChange={(e) => setResetNewA1(e.target.value)}
-                          placeholder="Your answer"
-                          className={inputBase + " mt-2"}
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">Security Question 2</label>
-                        <select
-                          className={inputBase}
-                          value={resetNewQ2}
-                          onChange={(e) => setResetNewQ2(e.target.value)}
-                          required
-                        >
-                          <option value="">Select a question...</option>
-                          <option value="What is your favorite childhood movie?">What is your favorite childhood movie?</option>
-                          <option value="What street did you grow up on?">What street did you grow up on?</option>
-                          <option value="What is the name of your best friend?">What is the name of your best friend?</option>
-                          <option value="What was your first car?">What was your first car?</option>
-                        </select>
-                        <input
-                          type="text"
-                          value={resetNewA2}
-                          onChange={(e) => setResetNewA2(e.target.value)}
-                          placeholder="Your answer"
-                          className={inputBase + " mt-2"}
-                          required
-                        />
-                      </div>
+                    <div>
+                      <label
+                        htmlFor="reset-new-q2"
+                        className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400"
+                      >
+                        Security question 2
+                      </label>
+                      <select
+                        id="reset-new-q2"
+                        className={`${inputBase} [&>option]:bg-zinc-900 [&>option]:text-zinc-100`}
+                        value={resetNewQ2}
+                        onChange={(e) => setResetNewQ2(e.target.value)}
+                        required
+                      >
+                        <option value="">Select a question</option>
+                        <option value="What is your favorite childhood movie?">What is your favorite childhood movie?</option>
+                        <option value="What street did you grow up on?">What street did you grow up on?</option>
+                        <option value="What is the name of your best friend?">What is the name of your best friend?</option>
+                        <option value="What was your first car?">What was your first car?</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={resetNewA2}
+                        onChange={(e) => setResetNewA2(e.target.value)}
+                        placeholder="Your answer"
+                        aria-label="Answer to security question 2"
+                        className={`${inputBase} mt-2`}
+                        autoComplete="off"
+                        required
+                      />
                     </div>
+                  </div>
+                </>
+              )}
 
-                    {/* ─── RESET ERROR (GREY) ─── */}
-                    {resetError && (
-                      <div className="rounded-xl px-4 py-3 bg-zinc-800/80 border border-zinc-700">
-                        <p className="text-xs text-zinc-300">{resetError}</p>
-                      </div>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={resetLoading}
-                      className="w-full bg-white text-zinc-900 py-3 rounded-xl text-sm font-semibold hover:bg-zinc-200 transition-all disabled:bg-zinc-700 disabled:text-zinc-400"
-                    >
-                      {resetLoading ? 'Resetting...' : 'Reset Security Details'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setResetStep(1)}
-                      className="w-full text-xs text-zinc-400 hover:text-white transition-colors py-1"
-                    >
-                      ← Back to Email
-                    </button>
-                  </form>
-                ) : null}
-              </>
-            )}
-          </div>
-        </div>
+              {resetError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-950/40 px-4 py-3"
+                >
+                  <svg className="mt-0.5 h-4 w-4 shrink-0 text-red-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                  </svg>
+                  <p className="text-xs leading-relaxed text-red-200">{resetError}</p>
+                </div>
+              )}
+            </form>
+          )}
+        </Modal>
       )}
+
 
       <footer className="bg-white border-t border-zinc-200 py-6 px-6">
         <div className="max-w-7xl mx-auto text-center">

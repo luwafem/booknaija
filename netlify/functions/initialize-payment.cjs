@@ -3,6 +3,7 @@ const { createClient } = require('@supabase/supabase-js');
 const xss = require('xss');
 const cookie = require('cookie');
 const jwt = require('jsonwebtoken');
+const { computeTotal, resolveOrderType, PricingError } = require('./_utils/catalog-pricing');
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -31,109 +32,6 @@ function sanitizeDeep(input) {
   return input;
 }
 
-// ─── HELPER: Compute total from items (only for existing businesses) ───
-async function computeTotal(slug, items) {
-  const { data: biz, error: bizErr } = await supabase
-    .from('businesses')
-    .select('id')
-    .eq('slug', slug)
-    .single();
-
-  if (bizErr || !biz) throw new Error('Business not found');
-
-  const businessId = biz.id;
-  let total = 0;
-
-  // 1. Service
-  if (items.service) {
-    const { data: service, error } = await supabase
-      .from('business_services')
-      .select('price, discount_enabled, discount_price')
-      .eq('service_id', items.service.id)
-      .eq('business_id', businessId)
-      .single();
-
-    if (error) throw new Error(`Service ${items.service.id} not found`);
-    const price = service.discount_enabled ? service.discount_price : service.price;
-    total += price * (items.service.quantity || 1);
-  }
-
-  // 2. Products
-  if (items.products && items.products.length > 0) {
-    for (const p of items.products) {
-      const { data: product, error } = await supabase
-        .from('business_products')
-        .select('price, discount_enabled, discount_price')
-        .eq('product_id', p.id)
-        .eq('business_id', businessId)
-        .single();
-
-      if (error) throw new Error(`Product ${p.id} not found`);
-      const price = product.discount_enabled ? product.discount_price : product.price;
-      total += price * (p.quantity || 1);
-    }
-  }
-
-  // 3. Food items (including addons)
-  if (items.food && items.food.length > 0) {
-    for (const f of items.food) {
-      const { data: food, error } = await supabase
-        .from('business_food')
-        .select('price, addons')
-        .eq('food_id', f.id)
-        .eq('business_id', businessId)
-        .single();
-
-      if (error) throw new Error(`Food item ${f.id} not found`);
-
-      let itemTotal = food.price * (f.quantity || 1);
-      const dbAddons = food.addons || [];
-      const clientAddons = f.addons || {};
-
-      for (const groupId in clientAddons) {
-        const selected = clientAddons[groupId];
-        const group = dbAddons.find(g => g.id === groupId);
-        if (!group) continue;
-
-        const selectedOptions = Array.isArray(selected) ? selected : [selected];
-        for (const opt of selectedOptions) {
-          const dbOpt = group.options.find(o => o.name === opt.name);
-          if (dbOpt) {
-            itemTotal += dbOpt.price * (f.quantity || 1);
-          }
-        }
-      }
-
-      total += itemTotal;
-    }
-  }
-
-  // 4. Car
-  if (items.car) {
-    const { data: car, error } = await supabase
-      .from('business_cars')
-      .select('price, type')
-      .eq('car_id', items.car.id)
-      .eq('business_id', businessId)
-      .single();
-
-    if (error) throw new Error(`Car ${items.car.id} not found`);
-
-    if (items.car.type === 'rent') {
-      const start = new Date(items.car.startDate);
-      const end = new Date(items.car.endDate);
-      const diffTime = Math.abs(end - start);
-      let diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      if (diffDays < 1) diffDays = 1;
-      total += car.price * diffDays;
-    } else {
-      total += car.price;
-    }
-  }
-
-  return total;
-}
-
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: JSON.stringify({ error: 'Method Not Allowed' }) };
@@ -157,7 +55,6 @@ exports.handler = async (event) => {
       name, email, phone,
       date, time, address,
       calendarId,
-      type,
       referredBy,
       callback_url,
     } = sanitized;
@@ -168,12 +65,20 @@ exports.handler = async (event) => {
       return { statusCode: 500, body: JSON.stringify({ error: 'Payment not configured on server.' }) };
     }
 
-    if (!email) {
-      return { statusCode: 400, body: JSON.stringify({ error: 'Email is required.' }) };
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return { statusCode: 400, body: JSON.stringify({ error: 'A valid email is required.' }) };
+    }
+
+    if (typeof slug !== 'string' || !slug.trim()) {
+      return { statusCode: 400, body: JSON.stringify({ error: 'Missing business slug.' }) };
     }
 
     // ─── DETECT SIGNUP: no items or empty items ───
-    const isSignup = !items || Object.keys(items).length === 0;
+    // A non-object `items` (array, string, number) is never a signup.
+    const isSignup =
+      items === undefined ||
+      items === null ||
+      (typeof items === 'object' && !Array.isArray(items) && Object.keys(items).length === 0);
 
     // ─── CONDITIONAL JWT AUTH (SKIP FOR SIGNUP) ───
     if (!isSignup) {
@@ -212,13 +117,20 @@ exports.handler = async (event) => {
     }
 
     let finalAmountKobo = 0;
+    // Canonical order type. Signups are labelled 'signup'; bookings are derived
+    // from the cart + catalogue below, never from the client's `type` field.
+    let resolvedType = isSignup ? 'signup' : 'booking';
+
+    const clientAmountNumber = Number(clientAmount);
 
     if (isSignup) {
       // Signup flow – amount must be ₦2,500 (250,000 kobo)
+      if (typeof slug !== 'string' || !/^[a-z0-9][a-z0-9-]{0,58}[a-z0-9]$/.test(slug)) {
+        return { statusCode: 400, body: JSON.stringify({ error: 'Invalid business slug.' }) };
+      }
       const expectedAmount = 2500;
-      const clientAmountNumber = parseFloat(clientAmount || 0);
-      if (Math.abs(clientAmountNumber - expectedAmount) > 0.01) {
-        console.warn(`Signup amount mismatch: client ${clientAmountNumber}, expected ${expectedAmount}`);
+      if (!Number.isFinite(clientAmountNumber) || Math.abs(clientAmountNumber - expectedAmount) > 0.01) {
+        console.warn(`Signup amount mismatch: client ${clientAmount}, expected ${expectedAmount}`);
         return {
           statusCode: 400,
           body: JSON.stringify({ error: 'Invalid amount for signup. Please refresh and try again.' }),
@@ -227,18 +139,27 @@ exports.handler = async (event) => {
       finalAmountKobo = expectedAmount * 100;
     } else {
       // ─── BOOKING / PRODUCT FLOW – server-side price computation ───
+      if (!Number.isFinite(clientAmountNumber) || clientAmountNumber < 0) {
+        return { statusCode: 400, body: JSON.stringify({ error: 'Invalid amount.' }) };
+      }
+
       let serverTotal = 0;
       try {
-        serverTotal = await computeTotal(slug, items);
+        serverTotal = await computeTotal(supabase, slug, items);
+        resolvedType = await resolveOrderType(supabase, slug, items);
       } catch (err) {
         console.error('Price computation error:', err.message);
+        const message = err instanceof PricingError ? err.message : 'Invalid items in cart';
+        return { statusCode: 400, body: JSON.stringify({ error: message }) };
+      }
+      if (!resolvedType) {
         return { statusCode: 400, body: JSON.stringify({ error: 'Invalid items in cart' }) };
       }
 
-      const clientTotalKobo = Math.round(parseFloat(clientAmount || 0) * 100);
+      const clientTotalKobo = Math.round(clientAmountNumber * 100);
       const serverTotalKobo = Math.round(serverTotal * 100);
 
-      if (Math.abs(clientTotalKobo - serverTotalKobo) > 1) {
+      if (!Number.isFinite(clientTotalKobo) || !Number.isFinite(serverTotalKobo) || Math.abs(clientTotalKobo - serverTotalKobo) > 1) {
         console.warn(`Price mismatch: client ${clientTotalKobo}, server ${serverTotalKobo}`);
         return {
           statusCode: 400,
@@ -317,9 +238,30 @@ exports.handler = async (event) => {
     // ─── BUILD CALLBACK URL ───
     const baseUrl = process.env.SITE_URL || process.env.URL || 'https://five9.com.ng';
     const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+    let baseOrigin = 'https://five9.com.ng';
+    try {
+      baseOrigin = new URL(cleanBaseUrl).origin;
+    } catch {
+      // keep default origin
+    }
+
+    // Only accept a client callback that stays on our own origin. Anything
+    // else (open redirect / phishing via Paystack's return page) is ignored.
+    let safeCallback = null;
+    if (typeof callback_url === 'string' && callback_url.trim()) {
+      try {
+        const parsedCallback = new URL(callback_url);
+        if (parsedCallback.origin === baseOrigin && (parsedCallback.protocol === 'https:' || parsedCallback.protocol === 'http:')) {
+          safeCallback = parsedCallback.toString();
+        }
+      } catch {
+        // ignore malformed URL and fall back to the default callback
+      }
+    }
+
     let callbackUrl;
-    if (callback_url) {
-      callbackUrl = callback_url;
+    if (safeCallback) {
+      callbackUrl = safeCallback;
     } else if (isSignup) {
       callbackUrl = `${cleanBaseUrl}/onboarding?slug=${slug}`;
     } else {
@@ -335,19 +277,19 @@ exports.handler = async (event) => {
       metadata: {
         slug,
         serviceId: items?.service?.id || null,
-        serviceName: type || (isSignup ? 'signup' : 'booking'),
+        serviceName: resolvedType === 'signup' ? 'signup' : resolvedType,
         date,
         time,
         customerName: name,
         customerPhone: phone,
         calendarId,
-        type: type || (isSignup ? 'signup' : 'service'),
+        type: resolvedType,
         address: address || 'N/A',
         subaccountCode: finalSubaccountCode || null,
         referredBy: referredBy || null,
         isSignup: isSignup,
         affiliateCommissionMonth: isSignup && referredBy ? 0 : null,
-        payment_type: isSignup ? 'signup' : (type || 'booking'),
+        payment_type: resolvedType,
       },
     };
 
@@ -384,6 +326,6 @@ exports.handler = async (event) => {
     };
   } catch (err) {
     console.error('🔥 Function Crash:', err.message);
-    return { statusCode: 500, body: JSON.stringify({ error: `Internal Server Error: ${err.message}` }) };
+    return { statusCode: 500, body: JSON.stringify({ error: 'Internal Server Error' }) };
   }
 };

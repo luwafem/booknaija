@@ -1,4 +1,6 @@
 // src/components/dashboard/CarsTab.jsx
+import { uid } from '../../lib/dashboardHelpers';
+
 export default function CarsTab({ biz, setNested, addItem, removeItem, uploadImage, accent, inp, lbl, card }) {
   return (
     <div className="space-y-6">
@@ -8,7 +10,7 @@ export default function CarsTab({ biz, setNested, addItem, removeItem, uploadIma
           type="button"
           onClick={() =>
             addItem('cars', {
-              id: 'car-' + Date.now(),
+              id: uid('car-'),
               name: '',
               description: '',
               price: 0,

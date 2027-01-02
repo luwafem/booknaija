@@ -1,4 +1,7 @@
 // src/components/dashboard/OfflinePaymentsTab.jsx
+import { useState } from 'react';
+import ConfirmDialog from '../ui/ConfirmDialog';
+
 export default function OfflinePaymentsTab({
   // Existing booking props
   offlineBookings,
@@ -27,6 +30,9 @@ export default function OfflinePaymentsTab({
   sel,
   lbl,
 }) {
+  const [verifyTarget, setVerifyTarget] = useState(null);
+  const [verifyFeedback, setVerifyFeedback] = useState(null);
+
   if (offlineLoading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -37,10 +43,29 @@ export default function OfflinePaymentsTab({
 
   const pendingCount = offlineBookings.filter((b) => b.status === 'pending').length;
   const currentSettlementBankCode = resolveBankCode(biz.settlementBank);
-  const currentSettlementBankName = resolveBankName(biz.settlementBank);
 
   return (
     <div className="space-y-6">
+      {verifyFeedback && (
+        <div
+          role={verifyFeedback.tone === 'error' ? 'alert' : 'status'}
+          className={`rounded-xl px-4 py-3 border flex items-center gap-2 ${
+            verifyFeedback.tone === 'error'
+              ? 'bg-red-500/10 border-red-500/20'
+              : 'bg-emerald-500/10 border-emerald-500/20'
+          }`}
+        >
+          <svg className={`w-3.5 h-3.5 flex-shrink-0 ${verifyFeedback.tone === 'error' ? 'text-red-400' : 'text-emerald-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            {verifyFeedback.tone === 'error'
+              ? <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+              : <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />}
+          </svg>
+          <p className={`text-[11px] ${verifyFeedback.tone === 'error' ? 'text-red-300' : 'text-emerald-300'}`}>
+            {verifyFeedback.text}
+          </p>
+        </div>
+      )}
+
       {/* ── BANK VERIFICATION (if pending) ── */}
       {(biz.subaccount_code === 'ACCT_PENDING' || !biz.subaccount_code) && (
         <div className={card}>
@@ -277,7 +302,10 @@ export default function OfflinePaymentsTab({
                   {isPending && (
                     <button
                       type="button"
-                      onClick={() => handleVerifyOfflinePayment(b.id)}
+                      onClick={() => {
+                        setVerifyFeedback(null);
+                        setVerifyTarget(b);
+                      }}
                       className="w-full sm:w-auto px-5 py-2.5 text-white text-[10px] font-bold tracking-[0.15em] uppercase rounded-full transition-all duration-300 hover:brightness-110 active:scale-[0.98] flex items-center justify-center gap-2"
                       style={{ backgroundColor: accent }}
                     >
@@ -301,6 +329,29 @@ export default function OfflinePaymentsTab({
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={!!verifyTarget}
+        onClose={() => setVerifyTarget(null)}
+        title="Mark this payment as received?"
+        description={
+          verifyTarget
+            ? `Confirm you have received ₦${Number(verifyTarget.amount || 0).toLocaleString()} from ${verifyTarget.customer_name} for "${verifyTarget.order_summary || 'this order'}" before verifying.`
+            : undefined
+        }
+        confirmLabel="Verify payment"
+        cancelLabel="Not yet"
+        tone="primary"
+        onConfirm={async () => {
+          if (!verifyTarget) return;
+          const result = await handleVerifyOfflinePayment(verifyTarget.id);
+          setVerifyFeedback(
+            result?.ok
+              ? { tone: 'ok', text: 'Payment verified.' }
+              : { tone: 'error', text: result?.error || 'Verification failed. Please try again.' }
+          );
+        }}
+      />
     </div>
   );
 }

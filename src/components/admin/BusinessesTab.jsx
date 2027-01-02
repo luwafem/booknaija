@@ -4,6 +4,7 @@ import Table from './Table';
 import Pagination from './Pagination';
 import ActionButton from './ActionButton';
 import ExportButton from './ExportButton';
+import { useDialogs } from '../ui/dialogContext';
 
 export default function BusinessesTab({
   businesses,
@@ -29,6 +30,7 @@ export default function BusinessesTab({
   actionLoading,
   exportCSV,
 }) {
+  const { confirm, prompt } = useDialogs();
   const [selectAll, setSelectAll] = useState(false);
 
   // Keep "select all" checkbox in sync when the user manually
@@ -350,28 +352,61 @@ export default function BusinessesTab({
                   title="Add 30 days to subscription"
                 />
                 <ActionButton
-                  onClick={() => {
-                    const days = prompt('Enter number of days to extend:', '30');
-                    if (days && !isNaN(days) && days > 0)
-                      handleBusinessAction(biz.slug, 'extend_custom', {
-                        days: parseInt(days),
-                      });
+                  onClick={async () => {
+                    const days = await prompt({
+                      title: 'Extend subscription',
+                      description: `Add a custom number of days to ${biz.name}.`,
+                      label: 'Number of days',
+                      eyebrow: 'Subscriptions',
+                      inputType: 'number',
+                      inputMode: 'numeric',
+                      defaultValue: '30',
+                      confirmLabel: 'Continue',
+                      validate: (value) => {
+                        const num = Number(value);
+                        if (!value || !Number.isInteger(num) || num <= 0) return 'Enter a whole number of days greater than zero.';
+                        return '';
+                      },
+                    });
+                    if (days === null) return;
+                    handleBusinessAction(biz.slug, 'extend_custom', {
+                      days: parseInt(days, 10),
+                    });
                   }}
                   label="Custom"
                   color="indigo"
                   title="Add a custom number of days"
                 />
                 <ActionButton
-                  onClick={() => {
-                    const endDate = prompt('Enter new end date (YYYY-MM-DD):');
-                    if (endDate) {
-                      const date = new Date(endDate);
-                      if (!isNaN(date.getTime()))
-                        handleBusinessAction(biz.slug, 'override_end_date', {
-                          endDate: date.toISOString(),
-                        });
-                      else alert('Invalid date format. Use YYYY-MM-DD.');
-                    }
+                  onClick={async () => {
+                    const endDate = await prompt({
+                      title: 'Set end date',
+                      description: `Override the subscription end date for ${biz.name}.`,
+                      label: 'New end date (YYYY-MM-DD)',
+                      eyebrow: 'Subscriptions',
+                      placeholder: '2027-01-31',
+                      confirmLabel: 'Continue',
+                      validate: (value) => {
+                        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Invalid date format. Use YYYY-MM-DD.';
+                        const date = new Date(`${value}T00:00:00Z`);
+                        if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+                          return 'Enter a real calendar date in YYYY-MM-DD format.';
+                        }
+                        return '';
+                      },
+                    });
+                    if (endDate === null) return;
+                    const date = new Date(`${endDate}T00:00:00Z`);
+                    const confirmed = await confirm({
+                      title: `Set end date to ${endDate}?`,
+                      description: `The subscription for ${biz.name} will run until ${date.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}.`,
+                      confirmLabel: 'Set end date',
+                      tone: 'primary',
+                    });
+                    if (!confirmed) return;
+                    handleBusinessAction(biz.slug, 'override_end_date', {
+                      endDate: date.toISOString(),
+                    });
                   }}
                   label="Set Date"
                   color="pink"

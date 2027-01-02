@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getCsrfToken } from '../../lib/csrf';
 import { optimizeCloudinaryUrl, CLOUD_NAME, UPLOAD_PRESET } from '../../lib/dashboardHelpers';
 import { NIGERIA_LOCATIONS, getCitiesForState, canonicalState } from '../../data/nigeriaLocations';
+import Modal from '../ui/Modal';
+import ConfirmDialog from '../ui/ConfirmDialog';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants & helpers
@@ -238,20 +240,6 @@ function ChipToggle({ active, onClick, children }) {
     >
       {children}
     </button>
-  );
-}
-
-function Modal({ title, onClose, children, wide = false }) {
-  return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/75 backdrop-blur-sm p-4 sm:p-8" role="dialog" aria-modal="true" aria-label={title}>
-      <div className={`w-full ${wide ? 'max-w-5xl' : 'max-w-2xl'} bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl my-4`}>
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-zinc-800 sticky top-0 bg-zinc-900/95 backdrop-blur rounded-t-2xl z-10">
-          <h3 className="text-base font-bold text-white">{title}</h3>
-          <button type="button" onClick={onClose} className="w-8 h-8 rounded-lg border border-zinc-700 text-zinc-400 hover:text-white hover:bg-zinc-800" aria-label="Close">✕</button>
-        </div>
-        <div className="px-5 sm:px-6 py-5">{children}</div>
-      </div>
-    </div>
   );
 }
 
@@ -619,7 +607,14 @@ function CampaignFormModal({ initial, packages, advertisers, onClose, onSaved })
   const titleText = isNew ? 'New campaign' : `Edit campaign · ${isLegacy ? 'Legacy (read-only creative rules)' : form.name}`;
 
   return (
-    <Modal title={titleText} onClose={onClose} wide>
+    <Modal
+      title={titleText}
+      eyebrow={isNew ? 'Ad campaigns' : 'Ad campaign'}
+      onClose={onClose}
+      theme="dark"
+      size="5xl"
+      bodyClassName="px-5 sm:px-6 py-5"
+    >
       <Notice tone="error" onClose={() => setError('')}>{error}</Notice>
       {info && <Notice tone="info">{info}</Notice>}
 
@@ -966,6 +961,7 @@ export default function AdsTab() {
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState('');
   const [modal, setModal] = useState(null); // { type:'campaign', initial } | { type:'reject', campaign }
+  const [confirmAction, setConfirmAction] = useState(null);
 
   // Ad-free lookup + grant
   const [adFreeSlug, setAdFreeSlug] = useState('');
@@ -1049,7 +1045,6 @@ export default function AdsTab() {
   };
 
   const deleteCampaign = async (campaign) => {
-    if (!window.confirm(`Delete “${campaign.name}”? This cannot be undone.`)) return;
     setBusyId(campaign.id);
     setError('');
     try {
@@ -1108,7 +1103,6 @@ export default function AdsTab() {
   };
 
   const revokeAdFree = async (slug) => {
-    if (!window.confirm(`Revoke ad-free for “${slug}”? Ads will start showing again immediately.`)) return;
     setAdFreeBusy(true);
     setAdFreeError('');
     setNotice('');
@@ -1384,10 +1378,38 @@ export default function AdsTab() {
                           <button type="button" className={btnDanger} onClick={() => setModal({ type: 'reject', campaign: c })} disabled={busy}>Reject…</button>
                         )}
                         {['active', 'paused', 'approved', 'pending_review'].includes(c.status) && (
-                          <button type="button" className={btnDanger} onClick={() => { if (window.confirm(`End “${c.name}” now?`)) setStatus(c, 'end'); }} disabled={busy}>End</button>
+                          <button
+                            type="button"
+                            className={btnDanger}
+                            onClick={() =>
+                              setConfirmAction({
+                                title: `End “${c.name}” now?`,
+                                description: 'The campaign stops serving immediately and moves to Ended.',
+                                confirmLabel: 'End campaign',
+                                onConfirm: () => setStatus(c, 'end'),
+                              })
+                            }
+                            disabled={busy}
+                          >
+                            End
+                          </button>
                         )}
                         {['draft', 'rejected', 'ended'].includes(c.status) && c.kind !== 'legacy' && (
-                          <button type="button" className={btnGhost} onClick={() => deleteCampaign(c)} disabled={busy}>Delete</button>
+                          <button
+                            type="button"
+                            className={btnGhost}
+                            onClick={() =>
+                              setConfirmAction({
+                                title: `Delete “${c.name}”?`,
+                                description: 'This cannot be undone.',
+                                confirmLabel: 'Delete campaign',
+                                onConfirm: () => deleteCampaign(c),
+                              })
+                            }
+                            disabled={busy}
+                          >
+                            Delete
+                          </button>
                         )}
                       </div>
                     </div>
@@ -1415,12 +1437,18 @@ export default function AdsTab() {
                   try { await post(payload); setNotice('Package saved.'); await load(); }
                   catch (err) { setError(err.message); }
                 }}
-                onDelete={async (id) => {
-                  if (!window.confirm('Delete this package? Existing campaigns keep their snapshot.')) return;
-                  setError(''); setNotice('');
-                  try { await post({ action: 'delete_package', id }); setNotice('Package deleted.'); await load(); }
-                  catch (err) { setError(err.message); }
-                }}
+                onDelete={(id) =>
+                  setConfirmAction({
+                    title: 'Delete this package?',
+                    description: 'Existing campaigns keep their snapshot.',
+                    confirmLabel: 'Delete package',
+                    onConfirm: async () => {
+                      setError(''); setNotice('');
+                      try { await post({ action: 'delete_package', id }); setNotice('Package deleted.'); await load(); }
+                      catch (err) { setError(err.message); }
+                    },
+                  })
+                }
               />
             ))}
           </div>
@@ -1503,7 +1531,19 @@ export default function AdsTab() {
                     </div>
                   </div>
                   {adFreeActive && (
-                    <button type="button" className={btnDanger} onClick={() => revokeAdFree(adFreeLookup.business.slug)} disabled={adFreeBusy}>
+                    <button
+                      type="button"
+                      className={btnDanger}
+                      onClick={() =>
+                        setConfirmAction({
+                          title: `Revoke ad-free for “${adFreeLookup.business.slug}”?`,
+                          description: 'Ads will start showing again immediately.',
+                          confirmLabel: 'Revoke ad-free',
+                          onConfirm: () => revokeAdFree(adFreeLookup.business.slug),
+                        })
+                      }
+                      disabled={adFreeBusy}
+                    >
                       Revoke ad-free now
                     </button>
                   )}
@@ -1716,6 +1756,18 @@ export default function AdsTab() {
           }}
         />
       )}
+
+      {confirmAction && (
+        <ConfirmDialog
+          open
+          onClose={() => setConfirmAction(null)}
+          onConfirm={confirmAction.onConfirm}
+          title={confirmAction.title}
+          description={confirmAction.description}
+          confirmLabel={confirmAction.confirmLabel}
+          tone={confirmAction.tone || 'danger'}
+        />
+      )}
     </div>
   );
 }
@@ -1724,7 +1776,14 @@ function RejectModal({ campaign, onClose, onConfirm }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <Modal title={`Reject “${campaign.name}”`} onClose={onClose}>
+    <Modal
+      title={`Reject “${campaign.name}”`}
+      eyebrow="Campaign moderation"
+      onClose={onClose}
+      theme="dark"
+      size="md"
+      bodyClassName="px-5 sm:px-6 py-5"
+    >
       <p className="text-xs text-zinc-400 mb-3 leading-relaxed">
         Give a short reason. Live creative edits re-enter review; a rejected campaign can be edited and resubmitted.
       </p>

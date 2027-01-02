@@ -1,6 +1,7 @@
 // src/hooks/useSignup.js
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useDialogs } from '../components/ui/dialogContext';
 
 // ─── CANONICAL BUSINESS TYPES ──────────────────────────────────
 // These are the values the signup form submits to save-business.cjs,
@@ -87,6 +88,7 @@ const DEFAULT_FEATURES = {
 };
 
 export function useSignup() {
+  const { notice } = useDialogs();
   const [params] = useSearchParams();
   const referralParam = params.get('ref');
 
@@ -208,7 +210,7 @@ export function useSignup() {
 
   const openUploadWidget = () => {
     if (!window.cloudinary) {
-      alert('Image upload widget is still loading, please wait a moment.');
+      notice({ title: 'Uploader still loading', description: 'The image uploader is still loading. Please try again in a moment.', tone: 'info' });
       return;
     }
     const widget = window.cloudinary.createUploadWidget(
